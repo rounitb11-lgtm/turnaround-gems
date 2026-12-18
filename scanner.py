@@ -152,18 +152,22 @@ def notify(title, msg):
 
 
 def telegram(text):
-    """Send a Telegram message if TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are set."""
+    """Send a Telegram message to every chat id in TELEGRAM_CHAT_ID (comma separated).
+    Needs TELEGRAM_BOT_TOKEN. Each person must press Start on the bot once first."""
     import urllib.parse, urllib.request
-    token, chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
-    if not token or not chat:
+    token = os.environ.get("TELEGRAM_BOT_TOKEN")
+    chats = [c.strip() for c in os.environ.get("TELEGRAM_CHAT_ID", "").split(",") if c.strip()]
+    if not token or not chats:
         return False
-    data = urllib.parse.urlencode({"chat_id": chat, "text": text[:4000]}).encode()
-    try:
-        urllib.request.urlopen(urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=data), timeout=20)
-        return True
-    except Exception as e:
-        print("telegram failed:", type(e).__name__)
-        return False
+    ok = 0
+    for chat in chats:
+        data = urllib.parse.urlencode({"chat_id": chat, "text": text[:4000]}).encode()
+        try:
+            urllib.request.urlopen(urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=data), timeout=20)
+            ok += 1
+        except Exception as e:
+            print("telegram failed for one chat:", type(e).__name__)
+    return ok > 0
 
 
 def alert_text(rows_by_sym, new):
