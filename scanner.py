@@ -151,6 +151,32 @@ def notify(title, msg):
     subprocess.run(["osascript", "-e", f'display notification "{msg}" with title "{title}"'], check=False)
 
 
+def telegram(text):
+    """Send a Telegram message if TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are set."""
+    import urllib.parse, urllib.request
+    token, chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
+    if not token or not chat:
+        return False
+    data = urllib.parse.urlencode({"chat_id": chat, "text": text[:4000]}).encode()
+    try:
+        urllib.request.urlopen(urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=data), timeout=20)
+        return True
+    except Exception as e:
+        print("telegram failed:", type(e).__name__)
+        return False
+
+
+def alert_text(rows_by_sym, new):
+    lines = [f"Turnaround GEMS: {len(new)} new match(es)"]
+    for sym in new[:10]:
+        r = rows_by_sym[sym]
+        g = f"{r['sales_growth']:+.0f}%" if r.get("sales_growth") is not None else "n/a"
+        lines.append(f"\n{r.get('name', sym)} ({sym})\nMcap Rs {r['mcap']:,.0f} Cr | P/E {r['pe']:.1f}\nROE {r['roe']:.0f}% | ROCE {r['roce']:.0f}% | Sales YoY {g}")
+    if len(new) > 10:
+        lines.append(f"\n...and {len(new) - 10} more")
+    return "\n".join(lines)
+
+
 def write_outputs(rows, done, total, new=None):
     rows_sorted = sorted(rows, key=lambda r: (-(r.get("passed") or 0), r["sym"]))
     payload = {"generated": datetime.now().strftime("%d %b %Y, %H:%M"), "done": done, "total": total,
@@ -164,7 +190,11 @@ def main():
     ap.add_argument("--only", help="comma separated symbols")
     ap.add_argument("--notify", action="store_true", help="desktop notification for new matches")
     ap.add_argument("--delay", type=float, default=0.5)
+    ap.add_argument("--test-telegram", action="store_true", help="send a test message and exit")
     a = ap.parse_args()
+    if a.test_telegram:
+        print("sent" if telegram("Turnaround GEMS: test message. Alerts are connected.") else "not sent (check token and chat id)")
+        return
 
     syms = a.only.split(",") if a.only else open(os.path.join(HERE, "candidates.txt")).read().split()
     state_path = os.path.join(HERE, "state.json")
@@ -190,6 +220,7 @@ def main():
     new = [m for m in matched if m not in state["matched"]]
     if a.notify and new and not first_run:
         notify("Turnaround GEMS", f"{len(new)} new match(es): " + ", ".join(new[:5]))
+        telegram(alert_text({r["sym"]: r for r in rows}, new))
     if not a.only:
         json.dump({"matched": matched, "updated": datetime.now().isoformat()}, open(state_path, "w"))
     write_outputs(rows, len(syms), len(syms), new)
