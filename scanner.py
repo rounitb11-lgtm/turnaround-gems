@@ -170,6 +170,21 @@ def telegram(text):
     return ok > 0
 
 
+NTFY_TOPIC = "gems-24045bddfcdb"  # free push alerts: install the ntfy app and subscribe to this topic
+
+
+def ntfy(text):
+    import urllib.request
+    try:
+        req = urllib.request.Request("https://ntfy.sh/" + NTFY_TOPIC, data=text.encode(),
+                                     headers={"Title": "Turnaround GEMS", "Tags": "chart_with_upwards_trend"})
+        urllib.request.urlopen(req, timeout=20)
+        return True
+    except Exception as e:
+        print("ntfy failed:", type(e).__name__)
+        return False
+
+
 def alert_text(rows_by_sym, new):
     lines = [f"Turnaround GEMS: {len(new)} new match(es)"]
     for sym in new[:10]:
@@ -197,6 +212,7 @@ def main():
     ap.add_argument("--test-telegram", action="store_true", help="send a test message and exit")
     a = ap.parse_args()
     if a.test_telegram:
+        ntfy("Turnaround GEMS: test message. Alerts are connected.")
         print("sent" if telegram("Turnaround GEMS: test message. Alerts are connected.") else "not sent (check token and chat id)")
         return
 
@@ -224,7 +240,9 @@ def main():
     new = [m for m in matched if m not in state["matched"]]
     if a.notify and new and not first_run:
         notify("Turnaround GEMS", f"{len(new)} new match(es): " + ", ".join(new[:5]))
-        telegram(alert_text({r["sym"]: r for r in rows}, new))
+        msg = alert_text({r["sym"]: r for r in rows}, new)
+        telegram(msg)
+        ntfy(msg)
     if not a.only:
         json.dump({"matched": matched, "updated": datetime.now().isoformat()}, open(state_path, "w"))
     write_outputs(rows, len(syms), len(syms), new)
