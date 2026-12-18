@@ -76,7 +76,22 @@ tr:hover td{background:var(--accent-soft)}
 @media(max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr)}.grid3,.grid2{grid-template-columns:1fr}}
 @media(max-width:520px){.kpis{grid-template-columns:1fr 1fr}.kpi .v{font-size:22px}.brand h1{font-size:28px}input{min-width:0;flex:1}}
 @media(prefers-reduced-motion:no-preference){.bar i,.rb i b{transition:width .4s}}
-</style></head><body><div class="page">
+</style></head><body>
+<style>#gate{position:fixed;inset:0;z-index:99999;background:var(--bg,#faf8f4);display:flex;align-items:center;justify-content:center;font-family:"IBM Plex Sans",system-ui,sans-serif}
+#gate form{width:min(340px,86vw);display:flex;flex-direction:column;gap:12px}
+#gate h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:34px;margin:0 0 6px;color:var(--ink,#1b1b1b)}
+#gate input{padding:12px 14px;font:inherit;border:1px solid #bbb;border-radius:8px;background:#fff;color:#111}
+#gate button{padding:12px;font:inherit;font-weight:600;border:0;border-radius:8px;background:#1b1b1b;color:#fff;cursor:pointer}
+#gate p{margin:0;color:#b00020;font-size:13px;min-height:16px}</style>
+<div id="gate"><form id="gf"><h1>Turnaround GEMS</h1><input id="gu" placeholder="ID" autocomplete="username" autocapitalize="none"><input id="gp" type="password" placeholder="Password" autocomplete="current-password"><button>Sign in</button><p id="ge"></p></form></div>
+<script>(function(){var H="25888fd03b8e467f099462c619872f05661e3a2bb3b37815fccbc6d92529357d",g=document.getElementById("gate");
+async function hx(t){var b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")}
+function open(){g.remove()}
+if(localStorage.getItem("gems_ok")===H){open()}
+document.getElementById("gf").addEventListener("submit",async function(e){e.preventDefault();
+var h=await hx(document.getElementById("gu").value.trim().toLowerCase()+":"+document.getElementById("gp").value);
+if(h===H){localStorage.setItem("gems_ok",H);open()}else{document.getElementById("ge").textContent="Wrong ID or password"}})})();</script>
+<div class="page">
 <div class="mast">
   <div class="brand"><h1>Turnaround GEMS</h1><span>NSE/BSE results screen · September quarter, FY27 · ROE and ROCE calculated on TTM profit</span></div>
   <div class="chips"><span class="chip"><span class="dot"></span>Snapshot · 18 Dec 2026</span><span class="chip live"><span class="dot"></span>Live result alerts: next season</span><span class="chip">Source: Screener.in</span></div>
