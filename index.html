@@ -16,6 +16,20 @@
   --bg:#0c1311;--surface:#131c19;--ink:#e6efeb;--mute:#8fa19a;--line:#22302b;
   --accent:#4cc9ae;--accent-soft:#143229;--good:#4ade80;--bad:#f87171;--warn:#fbbf24;--bad-soft:#2b1715;--warn-soft:#2a2210;
   --shadow:0 1px 2px rgba(0,0,0,.3);color-scheme:dark}}
+:root[data-theme="sepia"]{--bg:#f3ece0;--surface:#fbf6ec;--ink:#2e2418;--mute:#7a6a58;--line:#e4d8c4;--accent:#9a4a1a;--accent-soft:#f4e3d2;--good:#2f7a3a;--bad:#b3261e;--warn:#9a5b00;--bad-soft:#fbeceb;--warn-soft:#f6ebd0;--shadow:0 1px 2px rgba(60,40,10,.06),0 4px 16px rgba(60,40,10,.06);color-scheme:light}
+:root[data-theme="ocean"]{--bg:#eef4f9;--surface:#ffffff;--ink:#10243a;--mute:#5a6f85;--line:#d9e5ef;--accent:#1565c0;--accent-soft:#e1edfa;--good:#17803d;--bad:#b3261e;--warn:#9a5b00;--bad-soft:#fbeceb;--warn-soft:#fbf1dd;--shadow:0 1px 2px rgba(16,36,58,.05),0 4px 16px rgba(16,36,58,.06);color-scheme:light}
+:root[data-theme="rose"]{--bg:#faf1f3;--surface:#ffffff;--ink:#2b1820;--mute:#7d5f6a;--line:#f0dce2;--accent:#b0285c;--accent-soft:#fbe3ec;--good:#17803d;--bad:#b3261e;--warn:#9a5b00;--bad-soft:#fbeceb;--warn-soft:#fbf1dd;--shadow:0 1px 2px rgba(43,24,32,.05),0 4px 16px rgba(43,24,32,.06);color-scheme:light}
+:root[data-theme="midnight"]{--bg:#0b1020;--surface:#121a30;--ink:#e4e9f7;--mute:#8d99b8;--line:#212c4a;--accent:#7aa2ff;--accent-soft:#1a2750;--good:#4ade80;--bad:#f87171;--warn:#fbbf24;--bad-soft:#2b1520;--warn-soft:#2a2210;--shadow:0 1px 2px rgba(0,0,0,.4);color-scheme:dark}
+:root[data-theme="forest"]{--bg:#0d1510;--surface:#142019;--ink:#e5efe6;--mute:#8ea594;--line:#223428;--accent:#7bd88f;--accent-soft:#16301f;--good:#86efac;--bad:#f87171;--warn:#fbbf24;--bad-soft:#2b1715;--warn-soft:#2a2210;--shadow:0 1px 2px rgba(0,0,0,.35);color-scheme:dark}
+:root[data-theme="dusk"]{--bg:#161014;--surface:#211820;--ink:#f3e9ee;--mute:#a8909c;--line:#35272f;--accent:#ffa35c;--accent-soft:#3a2418;--good:#4ade80;--bad:#fb7185;--warn:#fbbf24;--bad-soft:#33161b;--warn-soft:#33260f;--shadow:0 1px 2px rgba(0,0,0,.4);color-scheme:dark}
+:root[data-theme="mono"]{--bg:#ffffff;--surface:#ffffff;--ink:#000000;--mute:#555555;--line:#d4d4d4;--accent:#000000;--accent-soft:#ececec;--good:#0a7a2f;--bad:#c0121b;--warn:#8a5200;--bad-soft:#fdeaea;--warn-soft:#f6efd9;--shadow:none;color-scheme:light}
+.tp{position:fixed;right:14px;bottom:14px;z-index:50;font-family:var(--body)}
+.tp>button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:9px 14px;font:inherit;font-size:13px;cursor:pointer;box-shadow:var(--shadow)}
+.tp .pop{display:none;position:absolute;right:0;bottom:46px;width:230px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:0 8px 30px rgba(0,0,0,.18)}
+.tp.open .pop{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tp .pop button{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px;font:inherit;font-size:12px;cursor:pointer}
+.tp .pop button[aria-pressed=true]{outline:2px solid var(--accent)}
+.tp i{width:16px;height:16px;border-radius:50%;border:1px solid rgba(0,0,0,.2);flex:none}
 :root[data-theme="dark"]{
   --bg:#0c1311;--surface:#131c19;--ink:#e6efeb;--mute:#8fa19a;--line:#22302b;
   --accent:#4cc9ae;--accent-soft:#143229;--good:#4ade80;--bad:#f87171;--warn:#fbbf24;--bad-soft:#2b1715;--warn-soft:#2a2210;
@@ -76,7 +90,8 @@ tr:hover td{background:var(--accent-soft)}
 @media(max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr)}.grid3,.grid2{grid-template-columns:1fr}}
 @media(max-width:520px){.kpis{grid-template-columns:1fr 1fr}.kpi .v{font-size:22px}.brand h1{font-size:28px}input{min-width:0;flex:1}}
 @media(prefers-reduced-motion:no-preference){.bar i,.rb i b{transition:width .4s}}
-</style></head><body>
+</style><script>try{var t=localStorage.getItem("gems_theme");if(t&&t!=="auto")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head><body>
 <style>#gate{position:fixed;inset:0;z-index:99999;background:var(--bg,#faf8f4);display:flex;align-items:center;justify-content:center;font-family:"IBM Plex Sans",system-ui,sans-serif}
 #gate form{width:min(340px,86vw);display:flex;flex-direction:column;gap:12px}
 #gate h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:34px;margin:0 0 6px;color:var(--ink,#1b1b1b)}
@@ -92,6 +107,13 @@ document.getElementById("gf").addEventListener("submit",async function(e){e.prev
 var h=await hx(document.getElementById("gu").value.trim().toLowerCase()+":"+document.getElementById("gp").value);
 if(h===H){localStorage.setItem("gems_ok",H);open()}else{document.getElementById("ge").textContent="Wrong ID or password"}})})();</script>
 <div class="page">
+<div class="tp" id="tp"><button id="tpb" aria-haspopup="true">Theme</button><div class="pop" id="tpp"></div></div>
+<script>(function(){var T=[["auto","Auto","linear-gradient(90deg,#fff 50%,#0c1311 50%)"],["light","Light","#f4f5f2"],["dark","Dark","#0c1311"],["sepia","Sepia","#f3ece0"],["ocean","Ocean","#1565c0"],["rose","Rose","#b0285c"],["midnight","Midnight","#7aa2ff"],["forest","Forest","#7bd88f"],["dusk","Dusk","#ffa35c"],["mono","Mono","#000"]];
+var box=document.getElementById("tp"),pop=document.getElementById("tpp"),cur=localStorage.getItem("gems_theme")||"auto";
+function set(n){cur=n;localStorage.setItem("gems_theme",n);if(n==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.setAttribute("data-theme",n);render()}
+function render(){pop.innerHTML="";T.forEach(function(t){var b=document.createElement("button");b.setAttribute("aria-pressed",t[0]===cur);b.innerHTML='<i style="background:'+t[2]+'"></i>'+t[1];b.onclick=function(){set(t[0])};pop.appendChild(b)})}
+document.getElementById("tpb").onclick=function(){box.classList.toggle("open")};
+document.addEventListener("click",function(e){if(!box.contains(e.target))box.classList.remove("open")});render()})();</script>
 <div class="mast">
   <div class="brand"><h1>Turnaround GEMS</h1><span>NSE/BSE results screen · September quarter, FY27 · ROE and ROCE calculated on TTM profit</span></div>
   <div class="chips"><span class="chip"><span class="dot"></span>Snapshot · 18 Dec 2026</span><span class="chip live"><span class="dot"></span>Live result alerts: next season</span><span class="chip">Source: Screener.in</span></div>
