@@ -273,6 +273,17 @@ def main():
             print(f"fast mode: every stock has reported quarter {target}; nothing to do")
             return
         print(f"fast mode: {len(syms)} stocks still to report quarter {target}", flush=True)
+    elif a.mode == "full" and not a.only and had_seen:
+        # Stocks Yahoo has no data for are skipped, except in the first full scan of each
+        # results season, when all of them are re-checked in case Yahoo has added them.
+        recheck = state.get("recheck") != str(target)
+        if recheck:
+            n = sum(state["status"].get(s) == "no data" for s in all_syms)
+            print(f"season re-check for quarter {target}: including {n} no-data stocks", flush=True)
+            state["recheck"] = str(target)
+        else:
+            syms = [s for s in all_syms if state["status"].get(s) != "no data"]
+            print(f"full mode: skipping {len(all_syms) - len(syms)} no-data stocks (re-checked once a season)", flush=True)
 
     rows = []
     for i, s in enumerate(syms, 1):
@@ -287,6 +298,10 @@ def main():
         if i % 20 == 0 or i == len(syms):
             print(f"{i}/{len(syms)}  matches so far: {sum(r.get('status') == 'match' for r in rows)}", flush=True)
         time.sleep(a.delay)
+
+    revived = [r["sym"] for r in rows if state["status"].get(r["sym"]) == "no data" and r.get("status") not in ("no data", "error")]
+    if revived:
+        print("back in the scan (Yahoo now has data):", revived, flush=True)
 
     # newest quarter appearing for a stock = "result is in"
     events = [r for r in rows if r.get("latest_q") and had_seen
