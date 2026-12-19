@@ -222,7 +222,7 @@ FAIL_LABEL = {"mcap": "market cap", "sales_growth": "sales growth", "pe": "P/E",
 
 def result_alert(events):
     """events: list of scanned rows whose newest quarter just appeared."""
-    lines = [f"Results in: {len(events)} compan{'y' if len(events) == 1 else 'ies'}"]
+    lines = [f"Results in, still matching: {len(events)} compan{'y' if len(events) == 1 else 'ies'}"]
     for r in events[:12]:
         head = f"\n{r.get('name', r['sym'])} ({r['sym']}), quarter to {r['latest_q']}"
         if r.get("status") == "match":
@@ -317,7 +317,7 @@ def main():
             notify("Turnaround GEMS", f"{len(new)} new match(es): " + ", ".join(new[:5]))
             msg = alert_text({**state["rows"], **by_sym}, new)
             telegram(msg); ntfy(msg)
-        ev = [r for r in events if r["sym"] not in new]
+        ev = [r for r in events if r["sym"] not in new and r.get("status") == "match"]  # matches only; no-match results stay silent
         if ev:
             msg = result_alert(ev)
             telegram(msg); ntfy(msg)
