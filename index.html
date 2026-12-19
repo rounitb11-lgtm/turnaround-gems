@@ -149,7 +149,62 @@ tr:hover td{background:color-mix(in oklab,var(--accent-soft) 70%,var(--surface))
 .site{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--mute);font-size:12px}
 
 @media(max-width:1000px){.grid3,.grid2{grid-template-columns:1fr}}
-@media(max-width:640px){.page{padding:0 14px 40px}.kpis{grid-template-columns:1fr 1fr;gap:10px}.kpi{min-height:118px;padding:14px}.kpi .v{font-size:24px}.kpi svg.g{display:none}.brand h1{font-size:25px}input{min-width:0;flex:1}.search{flex:1}.qtabs{display:flex}.qtabs button{flex:1}.right .chip.hide-sm{display:none}}
+.swipe,.mlist,.more{display:none}
+@media(max-width:640px){
+  body{font-size:14px}
+  .page{padding:0 16px calc(36px + env(safe-area-inset-bottom))}
+  .mast{padding:18px 0 12px;gap:12px}
+  .brand h1{font-size:26px}.brand p .long{display:none}
+  .right{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px;width:calc(100% + 32px)}.right::-webkit-scrollbar{display:none}
+  .right .chip.hide-sm{display:none}
+  .tp .pop{position:fixed;left:16px;right:16px;top:auto;bottom:calc(16px + env(safe-area-inset-bottom));width:auto}
+  /* quarter switch stays at the top while scrolling */
+  .qtabs{display:flex;position:sticky;top:8px;z-index:40;margin:0 0 16px;background:color-mix(in oklab,var(--surface) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  .qtabs button{flex:1;align-items:center;padding:8px 10px}
+  /* swipe rows: tiles, rankings and charts scroll sideways instead of stacking */
+  .kpis,.grid3,.grid2{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;gap:10px;margin:0 -16px 14px;padding:2px 16px 6px;scroll-padding:0 16px}
+  .kpis::-webkit-scrollbar,.grid3::-webkit-scrollbar,.grid2::-webkit-scrollbar{display:none}
+  .kpi{flex:0 0 64%;scroll-snap-align:start;min-height:120px;padding:15px}
+  .kpi .v{font-size:28px}
+  .grid3 .card,.grid2 .card{flex:0 0 88%;scroll-snap-align:start}
+  .swipe{display:flex;align-items:center;justify-content:space-between;margin:22px 0 8px;color:var(--mute);font-size:12px}
+  .swipe b{font:500 20px var(--display);color:var(--ink)}
+  /* conditions on one swipeable line */
+  .crit{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px 14px;border-left:0;border-right:0;border-radius:0;padding:10px 16px}
+  .crit::-webkit-scrollbar{display:none}.crit .c,.crit b{flex:none;white-space:nowrap}
+  .card{padding:16px;border-radius:16px}
+  .card h2{font-size:20px}
+  .card .sub{font-size:12.5px;margin-bottom:12px}
+  /* live alerts as cards */
+  #scan .wrap{display:none}.mlist{display:block}
+  .mlist .mi{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:11px 0;border-top:1px solid var(--line)}
+  .mlist .mi:first-child{border-top:0}
+  .mlist .nm{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mlist .roe{font:500 15px var(--mono);text-align:right}
+  .mlist .meta{grid-column:1/-1;display:flex;gap:12px;color:var(--mute);font:12px var(--mono);flex-wrap:wrap}
+  .more{display:block;width:100%;margin-top:10px;background:var(--bg)}
+  #scan .head .right{display:none}
+  /* main table: fewer columns, tighter rows */
+  .tools{margin:24px 0 10px;gap:8px}.tools h2{width:100%;font-size:22px}
+  .search{flex:1 1 100%}input{min-width:0;width:100%}select{flex:1}
+  table{min-width:0}
+  table.main th:nth-child(2),table.main td:nth-child(2),table.main th:nth-child(7),table.main td:nth-child(7),table.main th:nth-child(9),table.main td:nth-child(9),table.main th:nth-child(4),table.main td:nth-child(4),table.main th:nth-child(3),table.main td:nth-child(3){display:none}
+  table.main td:first-child{max-width:108px}
+  table.main th{white-space:normal;line-height:1.25;padding:9px 6px;vertical-align:bottom}
+  table.main td{padding:9px 6px}table.main th:first-child,table.main td:first-child{padding-left:12px}
+  table.main .rb{gap:0}
+  table.q4t th:nth-child(n),table.q4t td:nth-child(n){display:table-cell}
+  table.q4t th:nth-child(5),table.q4t td:nth-child(5),table.q4t th:nth-child(6),table.q4t td:nth-child(6){display:none}
+  table.q4t td:first-child{max-width:150px}
+  table.q4t td .sym{display:none}
+  th,td{padding:9px 10px;font-size:12.5px}td:first-child{font-size:13px;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+  td .tag{display:none}
+  .rb i{display:none}
+  .wrap{max-height:70vh;border-radius:14px}
+  .foot{font-size:11.5px}
+  .site{flex-direction:column;gap:4px;margin-top:28px}
+  .map{margin:0 -6px}
+}
 @media(prefers-reduced-motion:no-preference){.bar i,.rb i b{transition:width .5s}}
 </style><script>try{var t=localStorage.getItem("gems_theme");if(t&&t!=="auto")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head><body>
@@ -180,7 +235,7 @@ if(h===H){localStorage.setItem("gems_ok",H);open()}else{document.getElementById(
 <div class="page">
 <header class="mast">
   <div class="brand">
-    <div><h1>Turnaround <em>GEMS</em></h1><p>NSE and BSE results screen · ROE and ROCE on trailing twelve months</p></div>
+    <div><h1>Turnaround <em>GEMS</em></h1><p>NSE and BSE results screen<span class="long"> · ROE and ROCE on trailing twelve months</span></p></div>
   </div>
   <div class="right">
     <span class="chip" id="livechip"><span class="pulse"></span>Cloud scan <b>live</b></span>
@@ -205,14 +260,16 @@ document.addEventListener("click",function(e){if(!box.contains(e.target))box.cla
 <div class="card"><div class="head"><div><div class="eyebrow">Growth vs quality</div><h2>Where the matches sit</h2><div class="sub">Each dot is a stock. Further right means faster sales growth, higher means better ROCE, bigger means larger market cap. Dashed lines mark the medians, so the top-right corner holds the fast growers that also use capital well.</div></div>
 <div class="legend"><span><i style="background:var(--accent)"></i>Profit rising</span><span><i style="background:var(--bad)"></i>Profit falling</span></div></div>
 <div id="map1" class="map"></div></div>
+<div class="swipe"><b>Rankings</b><span>Swipe for more →</span></div>
 <div class="grid3" id="ranks"></div>
+<div class="swipe"><b>Distributions</b><span>Swipe for more →</span></div>
 <div class="grid2"><div class="card"><div class="eyebrow">Distribution</div><h2>Sales growth spread</h2><div class="sub">Number of stocks by YoY quarterly sales growth</div><div id="c1"></div></div>
 <div class="card"><div class="eyebrow">Distribution</div><h2>Market cap spread</h2><div class="sub">Number of stocks by market cap, ₹ Cr</div><div id="c2"></div></div></div>
 <div class="tools"><h2>All matches</h2>
 <label class="search"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6" style="color:var(--mute)"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" style="color:var(--mute)"/></svg><input id="s" type="search" placeholder="Search company" aria-label="Search company" oninput="draw()"></label>
 <select id="f" aria-label="Filter" onchange="draw()"><option value="">All stocks</option><option value="profitdown">Profit falling YoY</option><option value="roce50">ROCE (TTM) above 50%</option><option value="mid">Market cap above ₹5,000 Cr</option><option value="clean">Profit and sales both rising</option></select>
 <button id="csv" class="btn" onclick="dl()">Export CSV</button></div>
-<div class="wrap"><table><thead><tr id="th"></tr></thead><tbody id="tb"></tbody></table></div>
+<div class="wrap"><table class="main"><thead><tr id="th"></tr></thead><tbody id="tb"></tbody></table></div>
 <div class="foot"><span id="cnt"></span><span>Quarter figures are each company's latest reported quarter, ₹ Cr. ROE = TTM net profit ÷ (equity capital + reserves). ROCE = (TTM PBT + interest) ÷ (equity + reserves + borrowings). 57 companies without TTM figures are excluded. Low base means quarterly sales under ₹100 Cr, which inflates growth %. Snapshot from Screener.in, 18 Dec 2026. Not investment advice.</span></div>
 </div>
 
@@ -223,7 +280,7 @@ document.addEventListener("click",function(e){if(!box.contains(e.target))box.cla
 <div class="card" id="q4"><div class="head"><div><div class="eyebrow">Jan to Mar 2026 results</div><h2>Q4 FY26 matches</h2>
 <div class="sub">118 stocks that met every condition on their March 2026 quarter. ROE and ROCE use the four quarters to March 2026. Market cap and P/E are estimates from the late May 2026 price. Click a heading to sort.</div></div>
 <label class="search"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6" style="color:var(--mute)"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" style="color:var(--mute)"/></svg><input id="q4s" type="search" placeholder="Search company" aria-label="Search Q4 FY26 matches"></label></div>
-<div class="wrap" style="max-height:560px;box-shadow:none"><table><thead><tr id="q4h"></tr></thead><tbody id="q4b"></tbody></table></div></div>
+<div class="wrap" style="max-height:560px;box-shadow:none"><table class="main q4t"><thead><tr id="q4h"></tr></thead><tbody id="q4b"></tbody></table></div></div>
 </div>
 
 <footer class="site"><span>Turnaround GEMS · screens NSE and BSE results against six conditions</span><span>Data: Screener.in snapshot and Yahoo Finance. Not investment advice.</span></footer>
@@ -367,6 +424,11 @@ draw();
  const newSet=new Set(S.new||[]);
  el.innerHTML=`<div class="card"><div class="head"><div><div class="eyebrow"><span class="pulse"></span>&nbsp;Live from the cloud scan</div><h2>Live alerts</h2><div class="sub">${m.length} stocks pass all six conditions on TTM figures from Yahoo Finance. Scanned ${S.done} of ${S.total}${pend?' (scan running)':''}, updated ${esc(S.generated)}. New matches push to your phone through ntfy.</div></div>
  <div class="right"><span class="chip"><b>${m.length}</b> matching</span><span class="chip"><b>${cnt('incomplete')}</b> incomplete</span><span class="chip"><b>${cnt('no data')+cnt('error')}</b> no data</span></div></div>
- <div class="wrap" style="max-height:360px;box-shadow:none"><table style="min-width:760px"><thead><tr><th>Company</th><th>Mkt cap ₹Cr</th><th>P/E</th><th>ROE TTM</th><th>ROCE TTM</th><th>Sales YoY</th><th>Quarter</th></tr></thead><tbody>${m.map(r=>`<tr><td>${esc(r.name)}<span class="sym">${esc(r.sym)}</span>${newSet.has(r.sym)?'<span class="tag mute">new</span>':''}</td><td>${fmt(r.mcap)}</td><td>${fmt(r.pe,1)}</td><td><span class="rb">${fmt(r.roe)}%<i><b style="width:${Math.min(100,(r.roe||0)*2)}%"></b></i></span></td><td>${fmt(r.roce)}%</td><td class="${cls(r.sales_growth)}">${r.sales_growth!=null?pct(r.sales_growth):'<span class="tag warn">Screener</span>'}</td><td>${esc(r.latest_q)}</td></tr>`).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--mute)">No matches yet</td></tr>'}</tbody></table></div></div>`;
+ <div class="wrap" style="max-height:360px;box-shadow:none"><table style="min-width:760px"><thead><tr><th>Company</th><th>Mkt cap ₹Cr</th><th>P/E</th><th>ROE TTM</th><th>ROCE TTM</th><th>Sales YoY</th><th>Quarter</th></tr></thead><tbody>${m.map(r=>`<tr><td>${esc(r.name)}<span class="sym">${esc(r.sym)}</span>${newSet.has(r.sym)?'<span class="tag mute">new</span>':''}</td><td>${fmt(r.mcap)}</td><td>${fmt(r.pe,1)}</td><td><span class="rb">${fmt(r.roe)}%<i><b style="width:${Math.min(100,(r.roe||0)*2)}%"></b></i></span></td><td>${fmt(r.roce)}%</td><td class="${cls(r.sales_growth)}">${r.sales_growth!=null?pct(r.sales_growth):'<span class="tag warn">Screener</span>'}</td><td>${esc(r.latest_q)}</td></tr>`).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--mute)">No matches yet</td></tr>'}</tbody></table></div>
+ <div class="mlist" id="mlist"></div><button class="more" id="mmore"></button></div>`;
+ let shown=20;
+ const card=r=>`<div class="mi"><div class="nm">${esc(r.name)}${newSet.has(r.sym)?'<span class="tag mute">new</span>':''}</div><div class="roe">${fmt(r.roe)}%<span style="color:var(--mute);font-size:11px"> ROE</span></div><div class="meta"><span>ROCE ${fmt(r.roce)}%</span><span class="${cls(r.sales_growth)}">Sales ${r.sales_growth!=null?pct(r.sales_growth):'n/a'}</span><span>P/E ${fmt(r.pe,1)}</span><span>₹${fmt(r.mcap)} Cr</span></div></div>`;
+ const paint=()=>{$('mlist').innerHTML=m.slice(0,shown).map(card).join('')||'<div style="color:var(--mute);padding:10px 0">No matches yet</div>';const b=$('mmore');b.hidden=shown>=m.length;b.textContent=`Show all ${m.length}`};
+ $('mmore').onclick=()=>{shown=m.length;paint()};paint();
 })();
 </script></body></html>
