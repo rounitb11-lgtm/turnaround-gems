@@ -196,12 +196,19 @@ def alert_text(rows_by_sym, new):
     return "\n".join(lines)
 
 
+SLIM = ("sym", "name", "mcap", "pe", "roe", "roce", "sales_growth", "latest_q", "status")
+
+
 def write_outputs(rows, done, total, new=None):
-    rows_sorted = sorted(rows, key=lambda r: (-(r.get("passed") or 0), r["sym"]))
+    """Write data.js for the page. Only matches are shipped in full; other rows are just counted,
+    which keeps the file small so the page loads fast."""
+    matches = sorted((r for r in rows if r.get("status") == "match"), key=lambda r: -(r.get("roe") or 0))
+    counts = {k: sum(1 for r in rows if r.get("status") == k) for k in ("match", "incomplete", "no match", "no data", "error")}
     payload = {"generated": datetime.now().strftime("%d %b %Y, %H:%M"), "done": done, "total": total,
-               "rules": RULES, "new": new or [], "rows": rows_sorted}
+               "rules": RULES, "new": new or [], "counts": counts,
+               "rows": [{k: r.get(k) for k in SLIM} for r in matches]}
     with open(os.path.join(HERE, "data.js"), "w") as f:
-        f.write("window.SCAN = " + json.dumps(payload, default=str) + ";\n")
+        f.write("window.SCAN = " + json.dumps(payload, default=str, separators=(",", ":")) + ";\n")
 
 
 def main():
