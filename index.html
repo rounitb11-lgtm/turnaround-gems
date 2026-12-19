@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Turnaround GEMS</title>
 <meta name="theme-color" content="#0b6b5c">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M8 4h16l6 8-14 17L2 12z' fill='%230b6b5c'/%3E%3Cpath d='M2 12h28M8 12l8-8 8 8M8 12l8 17 8-17' stroke='%23fff' stroke-opacity='.55' fill='none'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b6b5c'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='20' font-style='italic' fill='%23fff' text-anchor='middle'%3EG%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -166,7 +166,6 @@ tr:hover td{background:color-mix(in oklab,var(--accent-soft) 70%,var(--surface))
 #gate button{padding:12px;font:inherit;font-weight:600;border:0;border-radius:11px;background:var(--accent);color:var(--surface);cursor:pointer}
 #gate p.err{margin:0;color:var(--bad);font-size:13px;min-height:18px}</style>
 <div id="gate"><form id="gf">
-<div class="logo"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h16l6 8-14 17L2 12z" style="fill:var(--accent)"/><path d="M2 12h28M8 12l8-8 8 8M8 12l8 17 8-17" style="stroke:var(--surface)" stroke-opacity=".6" fill="none" stroke-width="1.3" stroke-linejoin="round"/></svg></div>
 <h1>Turnaround <em>GEMS</em></h1><p class="lead">Sign in to see this quarter's results screen.</p>
 <input id="gu" placeholder="ID" autocomplete="username" autocapitalize="none" aria-label="ID"><input id="gp" type="password" placeholder="Password" autocomplete="current-password" aria-label="Password"><button>Sign in</button><p class="err" id="ge"></p></form></div>
 <script>(function(){var H="25888fd03b8e467f099462c619872f05661e3a2bb3b37815fccbc6d92529357d",g=document.getElementById("gate");
@@ -181,7 +180,6 @@ if(h===H){localStorage.setItem("gems_ok",H);open()}else{document.getElementById(
 <div class="page">
 <header class="mast">
   <div class="brand">
-    <div class="logo"><svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h16l6 8-14 17L2 12z" style="fill:var(--accent)"/><path d="M2 12h28M8 12l8-8 8 8M8 12l8 17 8-17" style="stroke:var(--surface)" stroke-opacity=".6" fill="none" stroke-width="1.3" stroke-linejoin="round"/></svg></div>
     <div><h1>Turnaround <em>GEMS</em></h1><p>NSE and BSE results screen · ROE and ROCE on trailing twelve months</p></div>
   </div>
   <div class="right">
@@ -251,7 +249,6 @@ const G={
  ring(v,max,col){const r=17,c=2*Math.PI*r,f=Math.max(0,Math.min(1,v/max));return `<svg class="g" width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="${r}" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="22" cy="22" r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c*f} ${c}" transform="rotate(-90 22 22)"/></svg>`},
  bars(counts,col){const mx=Math.max(...counts),w=8,gap=3,H=30;return `<svg class="g" width="${counts.length*(w+gap)}" height="${H}" aria-hidden="true">${counts.map((c,i)=>{const h=Math.max(2,H*c/mx);return `<rect x="${i*(w+gap)}" y="${H-h}" width="${w}" height="${h}" rx="2" fill="${col}" opacity="${c===mx?1:.45}"/>`}).join('')}</svg>`},
  range(v,lo,hi,col){const W=64,x=4+(W-8)*Math.max(0,Math.min(1,(v-lo)/(hi-lo)));return `<svg class="g" width="${W}" height="30" aria-hidden="true"><line x1="4" x2="${W-4}" y1="18" y2="18" stroke="var(--line)" stroke-width="4" stroke-linecap="round"/><circle cx="${x}" cy="18" r="6" fill="${col}" stroke="var(--surface)" stroke-width="2"/><text x="4" y="8" style="font-size:9px">${lo}</text><text x="${W-4}" y="8" text-anchor="end" style="font-size:9px">${hi}</text></svg>`},
- gem(){return `<svg class="g" width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h16l6 8-14 17L2 12z" fill="currentColor" fill-opacity=".2"/><path d="M2 12h28M8 12l8-8 8 8M8 12l8 17 8-17" stroke="currentColor" stroke-opacity=".75" fill="none" stroke-width="1.2" stroke-linejoin="round"/></svg>`}
 };
 const kpi=(v,l,s,cls='',g='')=>`<div class="kpi ${cls}">${g}<div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
 const GROW_B=[[26,40,'26–40%'],[40,60,'40–60%'],[60,100,'60–100%'],[100,200,'100–200%'],[200,1e9,'200%+']];
@@ -300,7 +297,7 @@ let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{for(co
 
 <script>(function(){var D=[],loading=false,H=[["Company",0],["Sales YoY",2],["ROE TTM",3],["ROCE TTM",4],["Mkt cap ₹Cr",5],["P/E",6]],k=3,asc=false,q="";
 var h=document.getElementById("q4h"),b=document.getElementById("q4b");
-document.getElementById("q4k").innerHTML=kpi("118","Stocks matching","all six conditions, Q4 FY26","hero",G.gem())+kpi("+48%","Median sales growth","year on year, Mar 2026 qtr","",G.range(48,26,150,"var(--accent)"))+kpi("18%","Median ROE","four quarters to Mar 2026","",G.ring(18,50,"var(--accent)"))+kpi("28.6x","Median P/E","estimate, late May 2026","",G.range(28.6,5,150,"var(--accent)"));
+document.getElementById("q4k").innerHTML=kpi("118","Stocks matching","all six conditions, Q4 FY26","hero")+kpi("+48%","Median sales growth","year on year, Mar 2026 qtr","",G.range(48,26,150,"var(--accent)"))+kpi("18%","Median ROE","four quarters to Mar 2026","",G.ring(18,50,"var(--accent)"))+kpi("28.6x","Median P/E","estimate, late May 2026","",G.range(28.6,5,150,"var(--accent)"));
 function draw(){var r=D.filter(function(x){return(x[0]+" "+x[1]).toLowerCase().indexOf(q)>-1});r.sort(function(a,c){var i=k,x=a[i],y=c[i];return(typeof x==="string"?x.localeCompare(y):x-y)*(asc?1:-1)});
 h.innerHTML=H.map(function(c){return'<th class="'+(c[1]===k?"on":"")+'" data-d="'+(asc?" ↑":" ↓")+'" data-i="'+c[1]+'">'+c[0]+"</th>"}).join("");
 b.innerHTML=r.map(function(x){return"<tr><td>"+esc(x[0])+'<span class="sym">'+x[1]+'</span></td><td class="pos">+'+x[2].toFixed(0)+'%</td><td><span class="rb">'+x[3].toFixed(0)+'%<i><b style="width:'+Math.min(100,x[3]*2)+'%"></b></i></span></td><td><span class="rb">'+x[4].toFixed(0)+'%<i><b style="width:'+Math.min(100,x[4])+'%"></b></i></span></td><td>'+x[5].toLocaleString("en-IN")+"</td><td>"+x[6].toFixed(1)+"</td></tr>"}).join("")||'<tr><td colspan="6" style="text-align:center;color:var(--mute)">Loading…</td></tr>'}
@@ -320,7 +317,7 @@ const down=D.filter(d=>d.npVar<0);
 const mG=med(D.map(d=>d.salesVar)),mR=med(D.map(d=>d.roe)),mP=med(D.map(d=>d.pe));
 
 $('kpis').innerHTML=
- kpi(D.length,'Stocks matching','all six conditions','hero',G.gem())+
+ kpi(D.length,'Stocks matching','all six conditions','hero')+
  kpi(pct(mG),'Median sales growth','year on year','',G.bars(bucket(GROW_B,D.map(d=>d.salesVar)),'var(--accent)'))+
  kpi(fmt(mR)+'%','Median ROE','TTM profit ÷ net worth','',G.ring(mR,50,'var(--accent)'))+
  kpi(fmt(mP,1)+'x','Median P/E','range allowed 5 to 150','',G.range(mP,5,150,'var(--accent)'))+
