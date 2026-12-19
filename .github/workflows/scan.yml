@@ -1,8 +1,13 @@
 name: Scan
 on:
   schedule:
-    - cron: "0 4-11 * * 1-6"
-  workflow_dispatch: {}
+    - cron: "0 4-11 * * 1-6"          # full scan, hourly, 09:30-17:00 IST, Mon-Sat
+    - cron: "15,35,55 4-16 * * 1-6"   # fast lane: only stocks yet to report, 09:45-22:30 IST
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "full or fast"
+        default: "full"
 permissions:
   contents: write
 concurrency:
@@ -18,7 +23,12 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r requirements.txt
-      - run: python scanner.py --notify
+      - name: Scan
+        run: |
+          MODE=full
+          if [ "${{ github.event.schedule }}" = "15,35,55 4-16 * * 1-6" ]; then MODE=fast; fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then MODE="${{ github.event.inputs.mode }}"; fi
+          python scanner.py --notify --mode "$MODE"
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
