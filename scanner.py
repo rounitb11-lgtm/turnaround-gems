@@ -15,6 +15,7 @@ from datetime import datetime, timedelta
 
 warnings.filterwarnings("ignore")
 import yfinance as yf
+import tapetide as tt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -268,7 +269,7 @@ def alert_text(rows_by_sym, new):
     return "\n".join(lines)
 
 
-SLIM = ("sym", "name", "mcap", "pe", "roe", "roce", "sales_growth", "ret1y", "latest_q", "status")
+SLIM = ("sym", "name", "mcap", "pe", "roe", "roce", "sales_growth", "ret1y", "latest_q", "status", "src")
 
 
 def quarter_target(today):
@@ -331,7 +332,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", help="comma separated symbols")
     ap.add_argument("--notify", action="store_true", help="send alerts for new matches and new results")
-    ap.add_argument("--mode", choices=("full", "fast"), default="full",
+    ap.add_argument("--mode", choices=("full", "fast", "probe"), default="full",
                     help="full = every symbol; fast = only stocks that have not yet reported the current quarter")
     ap.add_argument("--delay", type=float, default=0.5)
     ap.add_argument("--dir", default=HERE, help="folder holding the stock list, state and output files")
@@ -344,6 +345,13 @@ def main():
         print("sent" if telegram("Turnaround GEMS: test message. Alerts are connected.") else "not sent (check token and chat id)")
         return
 
+    if a.mode == "probe":
+        if not tt.enabled():
+            print("probe: TAPETIDE_TOKEN is not set"); return
+        if a.universe == "main":
+            tt.probe()
+        return
+
     global U
     U = UNIVERSES[a.universe]
     D = a.dir
@@ -352,7 +360,8 @@ def main():
     state = json.load(open(state_path)) if os.path.exists(state_path) else {"matched": []}
     first_run = not os.path.exists(state_path)
     had_seen = "seen" in state
-    state.setdefault("seen", {}); state.setdefault("status", {}); state.setdefault("rows", {})
+    state.setdefault("seen", {}); state.setdefault("status", {}); state.setdefault("rows", {}); state.setdefault("src", {})
+    use_tt = tt.enabled()
     today = datetime.strptime(a.today, "%Y-%m-%d").date() if a.today else datetime.utcnow().date()
     target = quarter_target(today)
 
@@ -371,7 +380,9 @@ def main():
         # Stocks Yahoo has no data for are skipped, except in the first full scan of each
         # results season, when all of them are re-checked in case Yahoo has added them.
         recheck = state.get("recheck") != str(target)
-        if recheck:
+        if use_tt:
+            pass                     # no-data stocks go to Tapetide instead of being skipped
+        elif recheck:
             n = sum(state["status"].get(s) == "no data" for s in all_syms)
             print(f"season re-check for quarter {target}: including {n} no-data stocks", flush=True)
             state["recheck"] = str(target)
@@ -379,20 +390,55 @@ def main():
             syms = [s for s in all_syms if state["status"].get(s) != "no data"]
             print(f"full mode: skipping {len(all_syms) - len(syms)} no-data stocks (re-checked once a season)", flush=True)
 
-    rows = []
+    def tt_row(s):
+        """Tapetide figures for s, or None (nothing there / this run's call budget used up)."""
+        nonlocal use_tt
+        try:
+            r = tt.scan(s, target)
+        except tt.Budget:
+            return "budget"
+        except RuntimeError as e:      # token refused: stop using Tapetide this run
+            print(str(e), flush=True); use_tt = False
+            return None
+        except Exception:
+            return None
+        return evaluate(r) if r.get("latest_q") else None
+
+    rows, tt_used, tt_budget = [], 0, 0
     for i, s in enumerate(syms, 1):
-        for attempt in range(3):
-            try:
-                rows.append(scan_one(s))
-                break
-            except Exception as e:
-                if attempt == 2:
-                    rows.append({"sym": s, "status": "error", "error": str(e)[:120]})
-                time.sleep(2 + attempt * 3)
+        r = None
+        if use_tt and (state["src"].get(s) == "tt" or state["status"].get(s) == "no data"):
+            r = tt_row(s)              # Yahoo has nothing for these: go straight to Tapetide
+        if r is None or r == "budget":
+            budget_hit = r == "budget"
+            r = None
+            for attempt in range(3):
+                try:
+                    r = scan_one(s)
+                    break
+                except Exception as e:
+                    if attempt == 2:
+                        r = {"sym": s, "status": "error", "error": str(e)[:120]}
+                    time.sleep(2 + attempt * 3)
+            if use_tt and not budget_hit and r.get("status") in ("no data", "incomplete", "error") and state["src"].get(s) != "tt":
+                r2 = tt_row(s)
+                if isinstance(r2, dict):
+                    r = r2
+            if budget_hit and r.get("status") in ("no data", "error") and s in state["rows"]:
+                r = state["rows"][s]   # keep the last Tapetide answer until next run's budget
+            tt_budget += budget_hit
+        if r.get("src") == "tapetide":
+            state["src"][s] = "tt"; tt_used += 1
+        elif r.get("status") not in ("no data", "error"):
+            state["src"].pop(s, None)
+        rows.append(r)
         if i % 20 == 0 or i == len(syms):
             print(f"{i}/{len(syms)}  matches so far: {sum(r.get('status') == 'match' for r in rows)}", flush=True)
         time.sleep(a.delay)
 
+    if use_tt or tt_used:
+        tt.save_cache()
+        print(f"tapetide: {tt_used} stocks from Tapetide, {tt.calls} calls this run, {tt_budget} waiting for the next run", flush=True)
     revived = [r["sym"] for r in rows if state["status"].get(r["sym"]) == "no data" and r.get("status") not in ("no data", "error")]
     if revived:
         print("back in the scan (Yahoo now has data):", len(revived), "stocks", flush=True)

@@ -1,0 +1,347 @@
+"""Tapetide fallback for stocks Yahoo cannot cover (SME, BSE-only, thin NSE microcaps).
+
+Used only when the TAPETIDE_TOKEN secret is set. Answers are cached in tt_cache.json (kept in the
+Actions cache, never in the public repository), so a stock costs about one call a day:
+  - quote (price, market cap): refreshed once a day
+  - quarterly / half-year results + balance sheet: refreshed weekly, and every 6 hours during
+    results season until the stock has reported the current quarter
+Pro+ allows 2,500 calls a day and 60 a minute; RUN_BUDGET caps each run well below that.
+Logs print counts only: the Actions log of a public repository is public.
+"""
+import calendar, json, os, time, urllib.error, urllib.parse, urllib.request
+from datetime import date, datetime
+
+BASE = os.environ.get("TAPETIDE_BASE", "https://api.tapetide.com/v1")
+TOKEN = os.environ.get("TAPETIDE_TOKEN", "").strip()
+RUN_BUDGET = int(os.environ.get("TAPETIDE_RUN_BUDGET", "700"))
+HERE = os.path.dirname(os.path.abspath(__file__))
+CACHE_PATH = os.path.join(HERE, "tt_cache.json")
+MAP_PATH = os.path.join(HERE, "tt_symbols.json")   # our symbol -> Tapetide symbol, where they differ
+MONTHS = {m: i for i, m in enumerate(calendar.month_abbr) if m}
+
+calls = 0
+_cache = None
+_map = None
+
+
+def enabled():
+    return bool(TOKEN)
+
+
+def cache():
+    global _cache
+    if _cache is None:
+        try:
+            _cache = json.load(open(CACHE_PATH))
+        except Exception:
+            _cache = {}
+    return _cache
+
+
+def save_cache():
+    if _cache is not None:
+        json.dump(_cache, open(CACHE_PATH, "w"), separators=(",", ":"))
+
+
+def tt_symbol(sym):
+    global _map
+    if _map is None:
+        try:
+            _map = json.load(open(MAP_PATH))
+        except Exception:
+            _map = {}
+    return _map.get(sym, sym)
+
+
+class Budget(Exception):
+    pass
+
+
+def get(path, **params):
+    """One API call. Returns parsed JSON, None for 'not found'; raises Budget when this run's cap is hit."""
+    global calls
+    if calls >= RUN_BUDGET:
+        raise Budget()
+    url = BASE + path + ("?" + urllib.parse.urlencode(params) if params else "")
+    for attempt in range(4):
+        calls += 1
+        req = urllib.request.Request(url, headers={"Authorization": "Bearer " + TOKEN, "Accept": "application/json",
+                                                   "User-Agent": "turnaround-gems-scanner"})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                time.sleep(1.05)                      # stay under 60 a minute
+                return json.loads(r.read().decode())
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return None
+            if e.code == 429:                         # throttled: wait as told (failed calls are not charged)
+                calls -= 1
+                time.sleep(min(60, float(e.headers.get("Retry-After") or 20)))
+                continue
+            if e.code in (401, 402, 403):
+                raise RuntimeError(f"tapetide refused the token ({e.code})")
+            time.sleep(3 * (attempt + 1))
+        except Exception:
+            time.sleep(3 * (attempt + 1))
+    return None
+
+
+# ---------- response shapes -> {"periods": ["Sep 2026", ...] oldest first, "rows": {name: [values]}} ----------
+
+def _table(obj):
+    """Find the statement table in a response, whichever of the known shapes it uses."""
+    if isinstance(obj, dict):
+        per = obj.get("periods")
+        if isinstance(per, list) and per:
+            if isinstance(obj.get("rows"), dict):
+                return {"periods": per, "rows": obj["rows"]}
+            d = obj.get("data")
+            if isinstance(d, dict) and d and all(isinstance(v, dict) for v in d.values()):
+                return {"periods": per, "rows": {k: [v.get(p) for p in per] for k, v in d.items()}}
+        for k in ("data", "quarterly", "balance_sheet", "profit_loss", "section", "result"):
+            if k in obj:
+                t = _table(obj[k])
+                if t:
+                    return t
+        if isinstance(obj.get("results"), list) and obj["results"]:
+            return _table(obj["results"][0])
+    if isinstance(obj, list) and obj and isinstance(obj[0], dict) and "period" in obj[0]:
+        per = [x["period"] for x in obj]
+        names = [k for k in obj[0] if k != "period"]
+        return {"periods": per, "rows": {n: [x.get(n) for x in obj] for n in names}}
+    return None
+
+
+def _end(label):
+    """'Sep 2026' -> date(2026, 9, 30)."""
+    try:
+        m, y = label.split()[:2]
+        mi, yi = MONTHS[m[:3].title()], int(y)
+        return date(yi, mi, calendar.monthrange(yi, mi)[1])
+    except Exception:
+        try:
+            return datetime.strptime(label[:10], "%Y-%m-%d").date()
+        except Exception:
+            return None
+
+
+def _row(t, *names):
+    for n in names:
+        for k, v in t["rows"].items():
+            if k.lower() == n.lower():
+                return v
+    return None
+
+
+def _n(x):
+    try:
+        x = float(x)
+        return x if x == x else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _ttm(ends, vals):
+    """Sum of back-to-back periods covering 12 months: 4 quarters or 2 half-years, else None."""
+    pts = [(e, _n(v)) for e, v in zip(ends, vals) if e]
+    if len(pts) < 2:
+        return None
+    step = (pts[-1][0] - pts[-2][0]).days
+    k = 4 if step < 140 else 2 if step < 230 else 0
+    if not k or len(pts) < k:
+        return None
+    last = pts[-k:]
+    for (a, _), (b, _) in zip(last, last[1:]):
+        if abs((b - a).days - step) > 45:
+            return None
+    if any(v is None for _, v in last):
+        return None
+    return sum(v for _, v in last)
+
+
+def _ttm_annual(ends, vals, a_ends, a_vals):
+    """Last financial year + the periods after it - the same periods a year earlier."""
+    fy = [(e, _n(v)) for e, v in zip(a_ends, a_vals) if e and _n(v) is not None]
+    if not fy:
+        return None
+    fy_end, fy_val = fy[-1]
+    q = {e: _n(v) for e, v in zip(ends, vals) if e}
+    after = [e for e in q if e > fy_end]
+    if not after:
+        return fy_val if fy_end == max(q) else None
+    total = fy_val
+    for e in after:
+        prev = [p for p in q if abs((e - p).days - 365) <= 20]
+        if q[e] is None or not prev or q[prev[0]] is None:
+            return None
+        total += q[e] - q[prev[0]]
+    return total
+
+
+def _pick(d, *keys):
+    """First numeric value among keys (case-insensitive, also one level down in nested dicts)."""
+    if not isinstance(d, dict):
+        return None
+    low = {k.lower(): v for k, v in d.items()}
+    for k in keys:
+        if k.lower() in low and _n(low[k.lower()]) is not None:
+            return _n(low[k.lower()])
+    for v in d.values():
+        if isinstance(v, dict):
+            x = _pick(v, *keys)
+            if x is not None:
+                return x
+    return None
+
+
+def _name(d):
+    if isinstance(d, dict):
+        for k in ("name", "company_name", "company"):
+            if isinstance(d.get(k), str):
+                return d[k]
+        for v in d.values():
+            n = _name(v)
+            if n:
+                return n
+    return None
+
+
+# ---------- fetching with the cache ----------
+
+def _fresh(entry, key, hours):
+    ts = entry.get(key + "_at")
+    return ts and (time.time() - ts) < hours * 3600
+
+
+def fetch(sym, target):
+    """Cached quote + results + balance sheet for sym. None if Tapetide has nothing."""
+    c = cache().setdefault(sym, {})
+    tsym = tt_symbol(sym)
+    path = "/stocks/" + urllib.parse.quote(tsym)
+    if c.get("missing") and _fresh(c, "missing", 24 * 7):
+        return None
+    reported = c.get("latest", "") >= str(target)
+    in_season = (date.today() - target).days <= 75
+    fin_hours = 24 * 7 if (reported or not in_season) else 6
+    if not (_fresh(c, "q", fin_hours) and c.get("q")):
+        r = get(path + "/financials", section="quarterly", periods=8)
+        t = _table(r) if r else None
+        if not t:
+            c["missing"], c["missing_at"] = True, time.time()
+            return None
+        c.pop("missing", None)
+        c["q"], c["q_at"] = t, time.time()
+        ends = [_end(p) for p in t["periods"]]
+        c["latest"] = str(max(e for e in ends if e)) if any(ends) else ""
+        r = get(path + "/financials", section="balance_sheet", periods=1)
+        c["bs"] = _table(r) if r else None
+        c.pop("pl", None)
+    if not _fresh(c, "quote", 20):
+        r = get(path + "/quote")
+        if r:
+            c["quote"] = {"price": _pick(r, "price", "last_price", "ltp", "current_price", "close"),
+                          "mcap": _pick(r, "market_cap", "marketcap", "mcap", "market_cap_cr", "marketCap"),
+                          "ret1y": _pick(r, "return_1y", "change_1y", "one_year_return", "returns_1y", "52w_change",
+                                         "week52_change", "change_52w"),
+                          "name": _name(r)}
+            c["quote_at"] = time.time()
+    return c
+
+
+def scan(sym, target):
+    """Same output shape as scanner.scan_one, from Tapetide figures (all values in Rs crore)."""
+    c = fetch(sym, target)
+    if not c or not c.get("q"):
+        return {"sym": sym, "status": "no data"}
+    t, bs, qt = c["q"], c.get("bs"), c.get("quote") or {}
+    ends = [_end(p) for p in t["periods"]]
+    sales = _row(t, "Sales", "Revenue", "Total Revenue", "Revenue from Operations")
+    ni = _row(t, "Net Profit", "Net Income", "PAT")
+    pbt = _row(t, "Profit before tax", "PBT")
+    intr = _row(t, "Interest", "Finance Costs")
+    if not any(ends) or sales is None:
+        return {"sym": sym, "status": "no data"}
+    li = max(i for i, e in enumerate(ends) if e)
+    latest = ends[li]
+
+    growth = None
+    cur = _n(sales[li])
+    for i, e in enumerate(ends):
+        if e and abs((latest - e).days - 365) <= 20:
+            prev = _n(sales[i])
+            if cur is not None and prev and prev > 0:
+                growth = (cur / prev - 1) * 100
+
+    def T(vals, *annual_names):
+        if vals is None:
+            return None
+        v = _ttm(ends, vals)
+        if v is None:
+            if "pl" not in c:
+                try:
+                    r = get("/stocks/" + urllib.parse.quote(tt_symbol(sym)) + "/financials", section="profit_loss", periods=3)
+                    c["pl"] = _table(r) if r else None
+                except Budget:
+                    return None
+            pl = c.get("pl")
+            if pl:
+                a = _row(pl, *annual_names)
+                if a is not None:
+                    v = _ttm_annual(ends, vals, [_end(p) for p in pl["periods"]], a)
+        return v
+
+    ttm_ni = T(ni, "Net Profit", "Net Income", "PAT")
+    ttm_pbt = T(pbt, "Profit before tax", "PBT")
+    ttm_int = T(intr, "Interest", "Finance Costs") if intr is not None else 0
+    eq = debt = None
+    if bs:
+        ec, rs = _row(bs, "Equity Capital", "Share Capital"), _row(bs, "Reserves", "Other Equity")
+        bw = _row(bs, "Borrowings", "Total Borrowings")
+        if ec is not None and rs is not None:
+            eq = (_n(ec[-1]) or 0) + (_n(rs[-1]) or 0)
+        debt = (_n(bw[-1]) or 0) if bw is not None else 0
+    mcap = qt.get("mcap")
+    if mcap and mcap > 5e7:                            # given in rupees, not crore
+        mcap = mcap / 1e7
+    out = {
+        "sym": sym, "name": qt.get("name") or sym, "src": "tapetide",
+        "latest_q": str(latest), "price": qt.get("price"), "ret1y": qt.get("ret1y"),
+        "mcap": mcap, "sales_q": cur, "sales_growth": growth,
+        "growth_src": "tapetide" if growth is not None else "screener prefilter",
+        "np_q": _n(ni[li]) if ni is not None else None,
+        "ttm_np": ttm_ni, "equity": eq,
+        "pe": (mcap / ttm_ni) if (mcap and ttm_ni and ttm_ni > 0) else None,
+        "roe": (ttm_ni / eq * 100) if (ttm_ni is not None and eq and eq > 0) else None,
+        "roce": ((ttm_pbt + (ttm_int or 0)) / (eq + (debt or 0)) * 100)
+                if (ttm_pbt is not None and eq and eq + (debt or 0) > 0) else None,
+    }
+    return out
+
+
+def probe():
+    """Test run: show the response SHAPE (keys only, no figures) for a few known stocks."""
+    def shape(o, d=0):
+        if isinstance(o, dict):
+            return {k: shape(v, d + 1) for k, v in list(o.items())[:25]} if d < 3 else "{...}"
+        if isinstance(o, list):
+            return [shape(o[0], d + 1)] if o else []
+        return type(o).__name__
+    for sym in ("APS", "544809"):
+        for p, kw in (("/financials", {"section": "quarterly", "periods": 2}),
+                      ("/financials", {"section": "balance_sheet", "periods": 1}), ("/quote", {})):
+            try:
+                r = get("/stocks/" + sym + p, **kw)
+            except Exception as e:
+                print(sym, p, "error:", type(e).__name__, str(e)[:80]); continue
+            t = _table(r) if r else None
+            print(sym, p, kw.get("section", ""), "| found" if r else "| not found",
+                  "| table rows:", sorted(t["rows"])[:14] if t else None, "| periods:", len(t["periods"]) if t else 0)
+            if p == "/quote" or not t:
+                print("   shape:", json.dumps(shape(r))[:900])
+    for path in ("/search?q=Milkfood", "/stocks/search?q=Milkfood", "/stocks?search=Milkfood"):
+        try:
+            r = get(path.split("?")[0], **dict([path.split("?")[1].split("=")]))
+            print("search", path, "->", json.dumps(shape(r))[:300] if r else "not found")
+        except Exception as e:
+            print("search", path, "error:", type(e).__name__)
+    print("calls used:", calls)
