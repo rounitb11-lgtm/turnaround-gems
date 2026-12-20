@@ -120,15 +120,11 @@ def check(sym, c):
     if not RULES["pe_min"] <= pe <= RULES["pe_max"]:
         return None, "P/E"
 
-    if "board" not in c:
+    if not c.get("board"):
         r = tt.get(_sym_path(sym) + "/listing-history")
-        board = None
-        for s in ((r or {}).get("data") or {}).get("exchanges") or []:
-            if (s.get("from") or "") <= PRICE_DAY <= (s.get("to") or "9999") and s.get("segment") == "sme":
-                board = "SME"
-            elif (s.get("from") or "") <= PRICE_DAY <= (s.get("to") or "9999") and board is None:
-                board = "Main board"
-        c["board"] = board
+        spans = ((r or {}).get("data") or {}).get("exchanges") or []
+        live = [s for s in spans if (s.get("from") or "") <= PRICE_DAY <= (s.get("to") or "9999")] or spans
+        c["board"] = ("SME" if any(s.get("segment") == "sme" for s in live) else "Main board") if live else None
     return {"sym": sym, "name": qt.get("name") or sym, "board": c["board"] or "", "mcap": mcap, "pe": pe,
             "growth": growth, "roe": roe, "roce": roce, "sales": cur, "np_ttm": np_}, None
 
@@ -140,9 +136,42 @@ def alert(m):
             f"Mcap ₹{m['mcap']:,.0f} Cr · P/E {m['pe']:.1f} (price 29 May 2026)")
 
 
+SCREEN = ("Market Capitalization > 100 AND Market Capitalization < 2000 AND "
+          "Return on equity > 15 AND Return on capital employed > 15")
+
+
+def universe(here, cache):
+    """Every listed stock (NSE, BSE, SME) of Rs 100-2,000 Cr today whose FY26 (Mar 2026) ROE and ROCE
+    are above 15% (Tapetide's screen: annual figures on average equity, so it never drops a stock
+    that clears 20% on our basis), plus the existing microcap list. Built once, then kept."""
+    meta = cache.setdefault("_meta", {})
+    if not meta.get("q4_universe"):
+        syms, cur = [], None
+        for _ in range(80):
+            kw = {"query": SCREEN, "limit": 50}
+            if cur:
+                kw["cursor"] = cur
+            r = tt.get("/screens/fundamental", **kw)
+            if not isinstance(r, dict):
+                break
+            data = r.get("data")
+            rows = data if isinstance(data, list) else (data or {}).get("results") or (data or {}).get("rows") or []
+            syms += [x.get("symbol") for x in rows if isinstance(x, dict) and x.get("symbol")]
+            cur = (r.get("meta") or {}).get("next_cursor")
+            if not cur:
+                break
+        if syms:
+            meta["q4_universe"] = sorted(set(syms))
+        print("screen: stocks found:", len(set(syms)))
+    old = open(os.path.join(here, "micro_candidates.txt")).read().split()
+    extra = [s for s in meta.get("q4_universe", []) if s not in set(old)]
+    return old + extra, len(extra)
+
+
 def run(here, ntfy, seal_file):
-    syms = open(os.path.join(here, "micro_candidates.txt")).read().split()
     cache = tt.cache()
+    syms, n_new = universe(here, cache)
+    print("stocks to check:", len(syms), "| new from the full screen:", n_new)
     sent = set(cache.setdefault("_meta", {}).setdefault("q4micro_sent", []))
     matches, reasons, left = [], {}, 0
     for i, s in enumerate(syms, 1):
@@ -167,8 +196,9 @@ def run(here, ntfy, seal_file):
     new = [m for m in matches if m["sym"] not in sent]
     if new:
         sme = sum(m["board"] == "SME" for m in matches)
-        ntfy(f"Q4 FY26 microcap test: {len(matches)} stocks meet the Microcaps rules "
-             f"({sme} SME, {len(matches) - sme} other). One alert each follows."
+        new_sme = sum(m["board"] == "SME" for m in new)
+        ntfy(f"Q4 FY26 microcap test (full list): {len(matches)} stocks meet the Microcaps rules "
+             f"({sme} SME). {len(new)} you have not been sent before ({new_sme} SME); one alert each follows."
              + (f"\n{left} stocks not checked yet (daily data limit); run again to finish." if left else ""))
         for m in new:
             ntfy(alert(m))
