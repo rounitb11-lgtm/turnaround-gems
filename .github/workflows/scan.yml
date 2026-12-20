@@ -1,0 +1,72 @@
+name: Scan
+on:
+  schedule:
+    - cron: "0 4-11 * * 1-6"          # full scan, hourly, 09:30-17:00 IST, Mon-Sat
+    - cron: "15,35,55 4-16 * * 1-6"   # fast lane: only stocks yet to report, 09:45-22:30 IST
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "full or fast"
+        default: "full"
+permissions:
+  contents: write
+concurrency:
+  group: scan
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      # Scan memory (which stocks matched, which quarters were seen) stays in the Actions cache,
+      # not in the public repository. Each run restores the newest copy and saves a new one.
+      - name: Restore scan memory
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            state.json
+            state_micro.json
+          key: scan-state-${{ github.run_id }}
+          restore-keys: scan-state-
+      - name: Scan
+        run: |
+          MODE=full
+          if [ "${{ github.event.schedule }}" = "15,35,55 4-16 * * 1-6" ]; then MODE=fast; fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then MODE="${{ github.event.inputs.mode }}"; fi
+          echo "MODE=$MODE" >> "$GITHUB_ENV"
+          python scanner.py --notify --mode "$MODE"
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      - name: Scan microcaps (Rs 200-1,000 Cr incl. SME)
+        continue-on-error: true   # a problem here never blocks the main results from saving
+        run: python scanner.py --universe micro --notify --mode "$MODE"
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      - name: Save scan memory
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            state.json
+            state_micro.json
+          key: scan-state-${{ github.run_id }}
+      - name: Save results (encrypted only)
+        run: |
+          git config user.name "scanner"
+          git config user.email "scanner@users.noreply.github.com"
+          git rm --cached -q --ignore-unmatch data.js data_micro.js state.json state_micro.json
+          git add -f data.js.enc
+          git add -f data_micro.js.enc 2>/dev/null || true
+          git diff --cached --quiet || git commit -m "Update scan"
+          git pull --rebase origin main
+          git push
