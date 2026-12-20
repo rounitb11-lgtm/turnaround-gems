@@ -332,7 +332,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", help="comma separated symbols")
     ap.add_argument("--notify", action="store_true", help="send alerts for new matches and new results")
-    ap.add_argument("--mode", choices=("full", "fast", "probe", "test"), default="full",
+    ap.add_argument("--mode", choices=("full", "fast", "probe", "test", "q4micro"), default="full",
                     help="full = every symbol; fast = only stocks that have not yet reported the current quarter")
     ap.add_argument("--delay", type=float, default=0.5)
     ap.add_argument("--dir", default=HERE, help="folder holding the stock list, state and output files")
@@ -349,6 +349,12 @@ def main():
         print("sent" if telegram("Turnaround GEMS: test message. Alerts are connected.") else "not sent (check token and chat id)")
         return
 
+    if a.mode == "q4micro":           # one-off test: Microcaps rules on the Q4 FY26 results
+        if not tt.enabled():
+            print("q4micro: TAPETIDE_TOKEN is not set"); return
+        import q4micro
+        q4micro.run(a.dir, ntfy, seal_file)
+        return
     if a.mode == "probe":
         if not tt.enabled():
             print("probe: TAPETIDE_TOKEN is not set"); return

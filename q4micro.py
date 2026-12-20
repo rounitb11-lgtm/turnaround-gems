@@ -1,0 +1,187 @@
+"""One-off test: the Microcaps rules applied to the Q4 FY26 results (quarter ending Mar 2026).
+
+Rules (same as the Microcaps section):
+  market cap Rs 200-1,000 Cr, sales YoY > 30%, ROE > 20%, ROCE > 20%, P/E 5-150.
+Figures as they stood when Q4 FY26 results were out:
+  - sales growth: Mar 2026 quarter vs Mar 2025 quarter (half-year Mar 2026 vs Mar 2025 for SME
+    companies that report half-yearly)
+  - ROE / ROCE: TTM to Mar 2026 (FY26), on the Mar 2026 balance sheet
+  - market cap and P/E: share price on 29 May 2026 (the results deadline) x today's share count
+Each match is sent to the phone (ntfy). Logs print counts only (public repository).
+Answers are kept in tt_cache.json, so a run cut short by the daily limit picks up where it stopped.
+"""
+import json, os, time
+from datetime import date
+import tapetide as tt
+
+RULES = dict(mcap_min=200, mcap_max=1000, growth=30, roe=20, roce=20, pe_min=5, pe_max=150)
+Q_END, Q_PREV = date(2026, 3, 31), date(2025, 3, 31)
+PRICE_DAY = "2026-05-29"
+
+
+def _sym_path(sym):
+    import urllib.parse
+    return "/stocks/" + urllib.parse.quote(tt.tt_symbol(sym))
+
+
+def _col(t, label_end, *names):
+    """Value of row `names` in the column whose period ends on label_end."""
+    if not t:
+        return None
+    ends = [tt._end(p) for p in t["periods"]]
+    vals = tt._row(t, *names)
+    if vals is None or label_end not in ends:
+        return None
+    return tt._n(vals[ends.index(label_end)])
+
+
+def check(sym, c):
+    """Returns (row, reason). row is filled when sym meets every rule."""
+    if not c.get("q"):
+        if c.get("missing"):
+            return None, "no data"
+        r = tt.get(_sym_path(sym) + "/financials", section="quarterly", periods=8)
+        t = tt._table(r) if r else None
+        if not t:
+            c["missing"], c["missing_at"] = True, time.time()
+            return None, "no data"
+        ends = [tt._end(p) for p in t["periods"]]
+        c["q"], c["q_at"] = t, time.time()
+        c["latest"] = str(max(e for e in ends if e)) if any(ends) else ""
+    t = c["q"]
+    ends = [tt._end(p) for p in t["periods"]]
+    sales = tt._row(t, "Sales", "Revenue", "Total Revenue", "Revenue from Operations")
+    if sales is None or Q_END not in ends or Q_PREV not in ends:
+        return None, "no Mar 2026 / Mar 2025 figures"
+    cur, prev = tt._n(sales[ends.index(Q_END)]), tt._n(sales[ends.index(Q_PREV)])
+    if cur is None or not prev or prev <= 0:
+        return None, "no Mar 2026 / Mar 2025 figures"
+    growth = (cur / prev - 1) * 100
+    if growth <= RULES["growth"]:
+        return None, "sales growth"
+
+    # TTM to Mar 2026 from the quarters (or halves); else the FY26 annual figures
+    k = [i for i, e in enumerate(ends) if e and e <= Q_END]
+    sub = [ends[i] for i in k]
+
+    def ttm(*names):
+        v = tt._row(t, *names)
+        x = tt._ttm(sub, [v[i] for i in k]) if v is not None else None
+        if x is None:
+            if "pl26" not in c:
+                r = tt.get(_sym_path(sym) + "/financials", section="profit_loss", periods=3)
+                c["pl26"] = tt._table(r) if r else None
+            x = _col(c["pl26"], Q_END, *names)
+        return x
+
+    np_ = ttm("Net Profit", "Net Income", "PAT")
+    if np_ is None or np_ <= 0:
+        return None, "ROE"
+    pbt = ttm("Profit before tax", "PBT")
+    intr = ttm("Interest", "Finance Costs") or 0
+
+    if "bs26" not in c:
+        r = tt.get(_sym_path(sym) + "/financials", section="balance_sheet", periods=3)
+        c["bs26"] = tt._table(r) if r else None
+    bs = c["bs26"]
+    ec, rs = _col(bs, Q_END, "Equity Capital", "Share Capital"), _col(bs, Q_END, "Reserves", "Other Equity")
+    if ec is None or rs is None:
+        return None, "no Mar 2026 balance sheet"
+    eq = ec + rs
+    debt = _col(bs, Q_END, "Borrowings", "Total Borrowings") or 0
+    if eq <= 0 or pbt is None:
+        return None, "ROE"
+    roe, roce = np_ / eq * 100, (pbt + intr) / (eq + debt) * 100
+    if roe <= RULES["roe"]:
+        return None, "ROE"
+    if roce <= RULES["roce"]:
+        return None, "ROCE"
+
+    # market cap on 29 May 2026 = that day's close x today's share count
+    if "may26" not in c:
+        r = tt.get(_sym_path(sym) + "/price", interval="daily", days=10, end_date=PRICE_DAY)
+        bars = tt._bars(r) if isinstance(r, dict) else []
+        c["may26"] = bars[-1][1] if bars else None
+    if not c["may26"]:
+        return None, "not trading in May 2026"
+    qt = c.get("quote") or {}
+    if not (qt.get("price") and qt.get("mcap")):
+        r = tt.get(_sym_path(sym) + "/quote")
+        if r:
+            qt = {"price": tt._pick(r, "price", "last_price", "ltp"), "mcap": tt._pick(r, "market_cap", "mcap"),
+                  "name": tt._name(r)}
+            c["quote"], c["quote_at"] = qt, time.time()
+    if not (qt.get("price") and qt.get("mcap")):
+        return None, "no share count"
+    mcap = c["may26"] * qt["mcap"] / qt["price"]
+    if not RULES["mcap_min"] < mcap < RULES["mcap_max"]:
+        return None, "market cap"
+    pe = mcap / np_
+    if not RULES["pe_min"] <= pe <= RULES["pe_max"]:
+        return None, "P/E"
+
+    if "board" not in c:
+        r = tt.get(_sym_path(sym) + "/listing-history")
+        board = None
+        for s in ((r or {}).get("data") or {}).get("exchanges") or []:
+            if (s.get("from") or "") <= PRICE_DAY <= (s.get("to") or "9999") and s.get("segment") == "sme":
+                board = "SME"
+            elif (s.get("from") or "") <= PRICE_DAY <= (s.get("to") or "9999") and board is None:
+                board = "Main board"
+        c["board"] = board
+    return {"sym": sym, "name": qt.get("name") or sym, "board": c["board"] or "", "mcap": mcap, "pe": pe,
+            "growth": growth, "roe": roe, "roce": roce, "sales": cur, "np_ttm": np_}, None
+
+
+def alert(m):
+    tag = f" · {m['board']}" if m["board"] else ""
+    return (f"Q4 FY26 microcap test: {m['name']} ({m['sym']}){tag}\n"
+            f"Sales YoY +{m['growth']:.0f}% (Mar 2026 vs Mar 2025) · ROE {m['roe']:.0f}% · ROCE {m['roce']:.0f}%\n"
+            f"Mcap ₹{m['mcap']:,.0f} Cr · P/E {m['pe']:.1f} (price 29 May 2026)")
+
+
+def run(here, ntfy, seal_file):
+    syms = open(os.path.join(here, "micro_candidates.txt")).read().split()
+    cache = tt.cache()
+    sent = set(cache.setdefault("_meta", {}).setdefault("q4micro_sent", []))
+    matches, reasons, left = [], {}, 0
+    for i, s in enumerate(syms, 1):
+        c = cache.setdefault(s, {})
+        try:
+            m, why = check(s, c)
+        except tt.Budget:
+            left = len(syms) - i + 1
+            break
+        except Exception as e:
+            m, why = None, "error"
+        if m:
+            matches.append(m)
+        else:
+            reasons[why] = reasons.get(why, 0) + 1
+        if i % 50 == 0:
+            print(f"{i}/{len(syms)} checked, matches so far: {len(matches)}", flush=True)
+            tt.save_cache()
+    tt.save_cache()
+
+    matches.sort(key=lambda m: -m["roe"])
+    new = [m for m in matches if m["sym"] not in sent]
+    if new:
+        sme = sum(m["board"] == "SME" for m in matches)
+        ntfy(f"Q4 FY26 microcap test: {len(matches)} stocks meet the Microcaps rules "
+             f"({sme} SME, {len(matches) - sme} other). One alert each follows."
+             + (f"\n{left} stocks not checked yet (daily data limit); run again to finish." if left else ""))
+        for m in new:
+            ntfy(alert(m))
+            sent.add(m["sym"])
+            time.sleep(1)
+    cache["_meta"]["q4micro_sent"] = sorted(sent)
+    tt.save_cache()
+
+    out = os.path.join(here, "q4micro.js")
+    with open(out, "w") as f:
+        f.write("window.Q4MICRO=" + json.dumps({"generated": time.strftime("%d %b %Y, %H:%M"), "rows": matches,
+                                                "left": left}, separators=(",", ":")) + ";")
+    seal_file(out)
+    print(f"q4 micro test: {len(matches)} matches ({len(new)} alerted now), {left} left for the next run")
+    print("not matched, by first failed rule:", dict(sorted(reasons.items(), key=lambda x: -x[1])))
+    print(f"tapetide calls this run: {tt.calls}" + (f", quota left today: {tt.remaining}" if tt.remaining else ""))

@@ -20,6 +20,7 @@ MAP_PATH = os.path.join(HERE, "tt_symbols.json")   # our symbol -> Tapetide symb
 MONTHS = {m: i for i, m in enumerate(calendar.month_abbr) if m}
 
 calls = 0
+remaining = None   # X-RateLimit-Remaining from the last answer
 _cache = None
 _map = None
 
@@ -59,7 +60,7 @@ class Budget(Exception):
 
 def get(path, **params):
     """One API call. Returns parsed JSON, None for 'not found'; raises Budget when this run's cap is hit."""
-    global calls
+    global calls, remaining
     if calls >= RUN_BUDGET:
         raise Budget()
     url = BASE + path + ("?" + urllib.parse.urlencode(params) if params else "")
@@ -69,6 +70,7 @@ def get(path, **params):
                                                    "User-Agent": "turnaround-gems-scanner"})
         try:
             with urllib.request.urlopen(req, timeout=30) as r:
+                remaining = r.headers.get("X-RateLimit-Remaining") or remaining
                 time.sleep(1.05)                      # stay under 60 a minute
                 return json.loads(r.read().decode())
         except urllib.error.HTTPError as e:
