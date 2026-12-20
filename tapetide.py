@@ -74,9 +74,12 @@ def get(path, **params):
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 return None
-            if e.code == 429:                         # throttled: wait as told (failed calls are not charged)
+            if e.code == 429:                         # throttled (failed calls are not charged)
                 calls -= 1
-                time.sleep(min(60, float(e.headers.get("Retry-After") or 20)))
+                wait = float(e.headers.get("Retry-After") or 20)
+                if wait > 90 or attempt >= 2:         # daily limit reached: stop, keep cached answers
+                    raise Budget()
+                time.sleep(wait)
                 continue
             if e.code in (401, 402, 403):
                 raise RuntimeError(f"tapetide refused the token ({e.code})")
@@ -105,6 +108,8 @@ def _table(obj):
                     return t
         if isinstance(obj.get("results"), list) and obj["results"]:
             return _table(obj["results"][0])
+    if isinstance(obj, list) and obj and isinstance(obj[0], dict) and "periods" in obj[0]:
+        return _table(obj[0])            # API: "data": [ {section, periods, data: {row: {period: value}}} ]
     if isinstance(obj, list) and obj and isinstance(obj[0], dict) and "period" in obj[0]:
         per = [x["period"] for x in obj]
         names = [k for k in obj[0] if k != "period"]
@@ -222,7 +227,7 @@ def fetch(sym, target):
         return None
     reported = c.get("latest", "") >= str(target)
     in_season = (date.today() - target).days <= 75
-    fin_hours = 24 * 7 if (reported or not in_season) else 6
+    fin_hours = 24 * 7 if (reported or not in_season) else 12
     if not (_fresh(c, "q", fin_hours) and c.get("q")):
         r = get(path + "/financials", section="quarterly", periods=8)
         t = _table(r) if r else None
@@ -230,12 +235,14 @@ def fetch(sym, target):
             c["missing"], c["missing_at"] = True, time.time()
             return None
         c.pop("missing", None)
-        c["q"], c["q_at"] = t, time.time()
         ends = [_end(p) for p in t["periods"]]
-        c["latest"] = str(max(e for e in ends if e)) if any(ends) else ""
-        r = get(path + "/financials", section="balance_sheet", periods=1)
-        c["bs"] = _table(r) if r else None
-        c.pop("pl", None)
+        latest = str(max(e for e in ends if e)) if any(ends) else ""
+        new_period = latest != c.get("latest")
+        c["q"], c["q_at"], c["latest"] = t, time.time(), latest
+        if new_period or not c.get("bs"):             # balance sheet only changes with a new result
+            r = get(path + "/financials", section="balance_sheet", periods=1)
+            c["bs"] = _table(r) if r else None
+            c.pop("pl", None)
     if not _fresh(c, "quote", 20):
         r = get(path + "/quote")
         if r:
