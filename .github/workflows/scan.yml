@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "full, fast, probe (checks Tapetide) or test (sends a test phone alert)"
+        description: "full, fast, probe (checks Tapetide), test (test phone alert) or q4micro (Q4 FY26 microcap test)"
         default: "full"
 permissions:
   contents: write
@@ -40,7 +40,8 @@ jobs:
           if [ "${{ github.event.schedule }}" = "15,35,55 4-16 * * 1-6" ]; then MODE=fast; fi
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then MODE="${{ github.event.inputs.mode }}"; fi
           echo "MODE=$MODE" >> "$GITHUB_ENV"
-          TAPETIDE_RUN_BUDGET=450 python scanner.py --notify --mode "$MODE"
+          BUDGET=450; if [ "$MODE" = "q4micro" ]; then BUDGET=1500; fi
+          TAPETIDE_RUN_BUDGET=$BUDGET python scanner.py --notify --mode "$MODE"
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           TAPETIDE_TOKEN: ${{ secrets.TAPETIDE_TOKEN }}
@@ -48,7 +49,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       - name: Scan microcaps (Rs 200-1,000 Cr incl. SME)
         continue-on-error: true   # a problem here never blocks the main results from saving
-        if: env.MODE != 'probe' && env.MODE != 'test'
+        if: env.MODE != 'probe' && env.MODE != 'test' && env.MODE != 'q4micro'
         run: TAPETIDE_RUN_BUDGET=850 python scanner.py --universe micro --notify --mode "$MODE"
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
@@ -73,6 +74,7 @@ jobs:
           git rm --cached -q --ignore-unmatch data.js data_micro.js state.json state_micro.json
           git add -f data.js.enc
           git add -f data_micro.js.enc 2>/dev/null || true
+          git add -f q4micro.js.enc 2>/dev/null || true
           git diff --cached --quiet || git commit -m "Update scan"
           git pull --rebase origin main
           git push
