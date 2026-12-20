@@ -332,7 +332,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", help="comma separated symbols")
     ap.add_argument("--notify", action="store_true", help="send alerts for new matches and new results")
-    ap.add_argument("--mode", choices=("full", "fast", "probe"), default="full",
+    ap.add_argument("--mode", choices=("full", "fast", "probe", "test"), default="full",
                     help="full = every symbol; fast = only stocks that have not yet reported the current quarter")
     ap.add_argument("--delay", type=float, default=0.5)
     ap.add_argument("--dir", default=HERE, help="folder holding the stock list, state and output files")
@@ -340,6 +340,10 @@ def main():
     ap.add_argument("--today", help="override today's date (YYYY-MM-DD), for testing")
     ap.add_argument("--test-telegram", action="store_true", help="send a test message and exit")
     a = ap.parse_args()
+    if a.mode == "test":
+        ok = ntfy("Turnaround GEMS: test alert. Phone alerts are working.")
+        print("test alert sent" if ok else "test alert NOT sent (is the NTFY_TOPIC secret set?)")
+        return
     if a.test_telegram:
         ntfy("Turnaround GEMS: test message. Alerts are connected.")
         print("sent" if telegram("Turnaround GEMS: test message. Alerts are connected.") else "not sent (check token and chat id)")
