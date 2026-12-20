@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Turnaround GEMS</title>
+<meta name="theme-color" content="#0b6b5c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b6b5c'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='20' font-style='italic' fill='%23fff' text-anchor='middle'%3EG%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Turnaround GEMS design system
+   Type: Newsreader (headings), Geist (text), Geist Mono (every number). Scale 30 / 22 / 15 / 13 / 12 / 11 px.
+   Colour: one page background, one surface, one accent per theme; no decorative gradients.
+   Spacing: 4 / 8 / 12 / 16 / 24 / 32. Radius: 14 for panels and tiles, 8 for controls, pill for chips. One shadow depth.
+   Motion: one curve (--ease-out), 120-200ms, only for feedback and the theme menu; data never moves for style. */
+:root{
+  --bg:#f3f4f0;--surface:#ffffff;--ink:#12201c;--mute:#5d6b66;--line:#e2e6e0;
+  --accent:#0b6b5c;--accent-soft:#e1f0ec;
+  --good:#17803d;--bad:#b3261e;--warn:#9a5b00;--bad-soft:#fbeceb;--warn-soft:#fbf1dd;
+  --display:'Newsreader',Georgia,serif;--ease-out:cubic-bezier(0.23,1,0.32,1);--body:'Geist',-apple-system,system-ui,sans-serif;--mono:'Geist Mono',ui-monospace,Menlo,monospace;
+  --shadow:0 1px 2px rgba(18,32,28,.04),0 8px 24px -8px rgba(18,32,28,.08);color-scheme:light;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme]){
+  --bg:#0b1210;--surface:#121b18;--ink:#e6efeb;--mute:#8fa19a;--line:#223029;
+  --accent:#4cc9ae;--accent-soft:#12302a;--good:#4ade80;--bad:#f87171;--warn:#fbbf24;--bad-soft:#2b1715;--warn-soft:#2a2210;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px -8px rgba(0,0,0,.5);color-scheme:dark}}
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{--bg:#0b1210;--surface:#121b18;--ink:#e6efeb;--mute:#8fa19a;--line:#223029;--accent:#4cc9ae;--accent-soft:#12302a;--good:#4ade80;--bad:#f87171;--warn:#fbbf24;--bad-soft:#2b1715;--warn-soft:#2a2210;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px -8px rgba(0,0,0,.5);color-scheme:dark}
+:root[data-theme="sepia"]{--bg:#f2ebdf;--surface:#fbf6ec;--ink:#2e2418;--mute:#7a6a58;--line:#e4d8c4;--accent:#9a4a1a;--accent-soft:#f4e3d2;--good:#2f7a3a;--bad:#b3261e;--warn:#9a5b00;--bad-soft:#fbeceb;--warn-soft:#f6ebd0;--shadow:0 1px 2px rgba(60,40,10,.05),0 8px 24px -8px rgba(60,40,10,.12);color-scheme:light}
+:root[data-theme="ocean"]{--bg:#edf3f9;--surface:#ffffff;--ink:#10243a;--mute:#5a6f85;--line:#d9e5ef;--accent:#1565c0;--accent-soft:#e1edfa;--good:#17803d;--bad:#b3261e;--warn:#9a5b00;--bad-soft:#fbeceb;--warn-soft:#fbf1dd;--shadow:0 1px 2px rgba(16,36,58,.05),0 8px 24px -8px rgba(16,36,58,.12);color-scheme:light}
+:root[data-theme="rose"]{--bg:#faf0f2;--surface:#ffffff;--ink:#2b1820;--mute:#7d5f6a;--line:#f0dce2;--accent:#b0285c;--accent-soft:#fbe3ec;--good:#17803d;--bad:#b3261e;--warn:#9a5b00;--bad-soft:#fbeceb;--warn-soft:#fbf1dd;--shadow:0 1px 2px rgba(43,24,32,.05),0 8px 24px -8px rgba(43,24,32,.12);color-scheme:light}
+:root[data-theme="midnight"]{--bg:#0a0f1f;--surface:#11192e;--ink:#e4e9f7;--mute:#8d99b8;--line:#212c4a;--accent:#7aa2ff;--accent-soft:#1a2750;--good:#4ade80;--bad:#f87171;--warn:#fbbf24;--bad-soft:#2b1520;--warn-soft:#2a2210;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -8px rgba(0,0,0,.6);color-scheme:dark}
+:root[data-theme="forest"]{--bg:#0c140f;--surface:#132019;--ink:#e5efe6;--mute:#8ea594;--line:#223428;--accent:#7bd88f;--accent-soft:#16301f;--good:#86efac;--bad:#f87171;--warn:#fbbf24;--bad-soft:#2b1715;--warn-soft:#2a2210;--shadow:0 1px 2px rgba(0,0,0,.35),0 8px 24px -8px rgba(0,0,0,.6);color-scheme:dark}
+:root[data-theme="dusk"]{--bg:#150f13;--surface:#20171f;--ink:#f3e9ee;--mute:#a8909c;--line:#35272f;--accent:#ffa35c;--accent-soft:#3a2418;--good:#4ade80;--bad:#fb7185;--warn:#fbbf24;--bad-soft:#33161b;--warn-soft:#33260f;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -8px rgba(0,0,0,.6);color-scheme:dark}
+:root[data-theme="mono"]{--bg:#ffffff;--surface:#ffffff;--ink:#000000;--mute:#555555;--line:#d4d4d4;--accent:#000000;--accent-soft:#ececec;--good:#0a7a2f;--bad:#c0121b;--warn:#8a5200;--bad-soft:#fdeaea;--warn-soft:#f6efd9;--shadow:none;color-scheme:light}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.55 var(--body);-webkit-font-smoothing:antialiased;font-feature-settings:"ss01"}
+.num,td,.v{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.page{max-width:1280px;margin:0 auto;padding:0 24px 56px}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Masthead */
+.mast{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:26px 0 20px}
+.brand{display:flex;align-items:center;gap:14px}
+.logo{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
+.brand h1{font:500 30px/1 var(--display);margin:0;letter-spacing:-.02em;font-variation-settings:"opsz" 72}
+.brand h1 em{font-style:italic;color:var(--accent);font-weight:400}
+.brand p{margin:4px 0 0;color:var(--mute);font-size:13px}
+.right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border:1px solid var(--line);border-radius:99px;background:color-mix(in oklab,var(--surface) 85%,transparent);backdrop-filter:blur(8px);font-size:12.5px;color:var(--mute);white-space:nowrap}
+.chip b{color:var(--ink);font-weight:500}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--good)}
+
+/* Theme picker */
+.tp{position:relative}
+.tp>button{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:99px;padding:6px 12px;font:500 12.5px var(--body);cursor:pointer}
+.tp>button i{width:14px;height:14px;border-radius:50%;background:conic-gradient(var(--accent) 0 50%,var(--ink) 0)}
+.tp .pop{display:none;opacity:0;transform:scale(.96);transform-origin:top right;transition:opacity 180ms var(--ease-out),transform 180ms var(--ease-out),display 180ms allow-discrete;position:absolute;right:0;top:42px;z-index:60;width:248px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px;box-shadow:0 16px 40px -12px rgba(0,0,0,.3)}
+.tp.open .pop{display:grid;opacity:1;transform:none;grid-template-columns:1fr 1fr;gap:6px}
+@starting-style{.tp.open .pop{opacity:0;transform:scale(.96)}}
+.tp .pop button{display:flex;align-items:center;gap:8px;border:1px solid transparent;background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 10px;font:12.5px var(--body);cursor:pointer;text-align:left}
+.tp .pop button:hover{border-color:var(--line)}
+.tp .pop button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.tp .pop i{width:16px;height:16px;border-radius:50%;border:1px solid rgba(127,127,127,.35);flex:none}
+
+/* Quarter tabs: segmented control */
+.qtabs{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow);margin:4px 0 22px;flex-wrap:wrap}
+.qtabs button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:8px 18px;border:0;border-radius:10px;background:transparent;color:var(--mute);font:inherit;cursor:pointer;transition:background-color 150ms ease,color 150ms ease}
+.qtabs button b{font:600 14px var(--body);color:inherit}.qtabs button span{font-size:11.5px}
+.qtabs button[aria-selected=true]{background:var(--accent);color:var(--surface)}
+.qtabs button[aria-selected=true] span{opacity:.85}
+
+/* KPI tiles with a small graphic each */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:14px}
+.kpi{position:relative;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px;box-shadow:var(--shadow);min-height:132px;display:flex;flex-direction:column}
+.kpi .l{color:var(--mute);font-size:12.5px;font-weight:500}
+.kpi .v{font:500 32px/1.1 var(--mono);margin-top:8px;letter-spacing:-.03em}
+.kpi .s{color:var(--mute);font-size:12px;margin-top:auto;padding-top:6px}
+.kpi svg.g{position:absolute;right:14px;top:16px}
+.kpi.hero{background:var(--accent);border-color:transparent;color:var(--surface)}
+.kpi.hero .l,.kpi.hero .s{color:inherit;opacity:.82}
+.kpi.warn .v{color:var(--warn)}
+
+/* Criteria strip */
+.crit{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;margin-bottom:14px;border:1px dashed var(--line);border-radius:14px}
+.crit b{font-size:12px;color:var(--mute);font-weight:500;margin-right:4px;letter-spacing:.04em;text-transform:uppercase}
+.crit .c{display:inline-flex;gap:6px;align-items:center;font-size:12.5px;padding:4px 11px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-weight:500}
+.crit .c svg{flex:none}
+
+/* Cards */
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:14px}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px 20px 18px;box-shadow:var(--shadow);min-width:0;margin-bottom:14px}
+.grid3 .card,.grid2 .card{margin-bottom:0}
+.card h2{font:500 22px/1.15 var(--display);margin:0;letter-spacing:-.01em}
+.card .sub{color:var(--mute);font-size:12.5px;margin:4px 0 14px;max-width:70ch}
+.head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.eyebrow{display:inline-flex;align-items:center;gap:6px;font:500 11px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+
+/* Ranked lists */
+.rank{list-style:none;margin:0;padding:0}
+.rank li{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.rank li:first-child{border-top:0}
+.rank .i{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;font:500 11px var(--mono);color:var(--mute);background:var(--bg)}
+.rank li:nth-child(-n+3) .i{background:var(--accent-soft);color:var(--accent)}
+.rank.bad li:nth-child(-n+3) .i{background:var(--bad-soft);color:var(--bad)}
+.rank .n{min-width:0}.rank .n div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;font-size:13.5px}
+.bar{height:5px;border-radius:3px;background:var(--bg);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px;background:var(--accent)}
+.rank.bad .bar i{background:var(--bad)}
+.rank .val{font:500 13.5px var(--mono);min-width:56px;text-align:right}
+.tag{display:inline-block;font:500 10.5px/1 var(--body);padding:3px 7px;border-radius:99px;margin-left:6px;vertical-align:1px;white-space:nowrap}
+.tag.warn{background:var(--warn-soft);color:var(--warn)}.tag.bad{background:var(--bad-soft);color:var(--bad)}.tag.mute{background:var(--accent-soft);color:var(--accent)}
+.pos{color:var(--good)}.neg{color:var(--bad)}
+
+/* Charts */
+svg text{fill:var(--mute);font:11px var(--mono)}svg .vl{fill:var(--ink);font-weight:500}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--mute);align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:10px;height:10px;border-radius:50%}
+.map circle{cursor:pointer;transition:fill-opacity 120ms ease}
+@media(hover:hover) and (pointer:fine){.map circle:hover{fill-opacity:1}}
+.tip{position:fixed;z-index:80;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 11px;font:12px/1.45 var(--body);box-shadow:0 10px 30px -8px rgba(0,0,0,.4);opacity:0;transform:translateY(4px);transition:opacity 125ms var(--ease-out),transform 125ms var(--ease-out);max-width:260px}
+.tip.on{opacity:1;transform:none}.tip b{font-weight:600;display:block;margin-bottom:2px}.tip span{font-family:var(--mono);opacity:.85}
+
+/* Table */
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:26px 0 12px}
+.tools h2{font:500 26px/1 var(--display);margin:0 auto 0 0;letter-spacing:-.01em}
+input,select,button{font:13px var(--body);color:var(--ink);padding:9px 13px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+input{min-width:220px}button{cursor:pointer;font-weight:500}button:hover,select:hover{border-color:var(--accent)}
+.search{position:relative;display:inline-flex}.search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);pointer-events:none}.search input{padding-left:34px}
+.btn{background:var(--ink);color:var(--surface);border-color:var(--ink)}.btn:hover{opacity:.9}
+.wrap{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:auto;max-height:72vh;box-shadow:var(--shadow)}
+table{width:100%;border-collapse:collapse;min-width:900px}
+th{position:sticky;top:0;background:color-mix(in oklab,var(--surface) 92%,transparent);backdrop-filter:blur(8px);z-index:1;text-align:right;padding:12px 14px;border-bottom:1px solid var(--line);font:500 11.5px var(--body);letter-spacing:.02em;color:var(--mute);cursor:pointer;white-space:nowrap;user-select:none}
+th:first-child,td:first-child{text-align:left}th.on{color:var(--accent)}th.on::after{content:attr(data-d)}
+td{padding:10px 14px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-size:13px}
+tbody tr:last-child td{border-bottom:0}
+td:first-child{font:500 13.5px var(--body);position:sticky;left:0;background:var(--surface)}
+td .sym{color:var(--mute);font:400 11.5px var(--mono);margin-left:6px}
+tr:hover td{background:color-mix(in oklab,var(--accent-soft) 70%,var(--surface))}
+.rb{display:inline-flex;align-items:center;gap:9px;justify-content:flex-end}
+.rb i{display:block;width:56px;height:6px;border-radius:3px;background:var(--bg);overflow:hidden;position:relative}
+.rb i b{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:3px}
+.foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--mute);font-size:12px;margin-top:12px;line-height:1.6}
+.foot span:last-child{max-width:90ch}
+.site{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--mute);font-size:12px}
+
+@media(max-width:1000px){.grid3,.grid2{grid-template-columns:1fr}}
+.swipe,.mlist,.more{display:none}
+@media(max-width:640px){
+  body{font-size:14px}
+  .page{padding:0 calc(16px + env(safe-area-inset-left)) calc(36px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-right))}
+  body{-webkit-tap-highlight-color:transparent}
+  .mast{padding:calc(20px + env(safe-area-inset-top)) 0 14px;gap:14px}
+  .brand h1{font-size:32px;letter-spacing:-.025em}.brand p .long{display:none}
+  .right{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px;width:calc(100% + 32px)}.right::-webkit-scrollbar{display:none}
+  .right .chip.hide-sm{display:none}
+  .tp .pop{position:fixed;left:16px;right:16px;top:auto;bottom:calc(16px + env(safe-area-inset-bottom));width:auto;transform:translateY(12px);transform-origin:bottom center}
+  @starting-style{.tp.open .pop{opacity:0;transform:translateY(12px)}}
+  .tp .pop button{min-height:44px}
+  .qtabs button{min-height:44px}select,.more,.btn{min-height:44px}
+  /* quarter switch stays at the top while scrolling */
+  .qtabs{display:flex;position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:40;margin:0 0 16px;background:color-mix(in oklab,var(--surface) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  .qtabs button{flex:1;align-items:center;padding:8px 6px;min-width:0}.qtabs button span{font-size:11px;white-space:nowrap}
+  /* swipe rows: tiles, rankings and charts scroll sideways instead of stacking */
+  .kpis,.grid3,.grid2{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;gap:10px;margin:0 -16px 14px;padding:2px 16px 6px;scroll-padding:0 16px}
+  .kpis::-webkit-scrollbar,.grid3::-webkit-scrollbar,.grid2::-webkit-scrollbar{display:none}
+  .kpi{flex:0 0 64%;scroll-snap-align:start;min-height:120px;padding:15px}
+  .kpi .v{font-size:28px}.kpi.hero .v{font-size:44px}
+  .grid3 .card,.grid2 .card{flex:0 0 88%;scroll-snap-align:start}
+  .swipe{display:flex;align-items:center;justify-content:space-between;margin:22px 0 8px;color:var(--mute);font-size:12px}
+  .swipe b{font:500 22px var(--display);color:var(--ink);letter-spacing:-.015em}.swipe span{font-size:11.5px}
+  /* conditions on one swipeable line */
+  .crit{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px 14px;border-left:0;border-right:0;border-radius:0;padding:10px 16px}
+  .crit::-webkit-scrollbar{display:none}.crit .c,.crit b{flex:none;white-space:nowrap}
+  .card{padding:16px}
+  .card h2{font-size:22px;letter-spacing:-.015em}
+  .card .sub{font-size:12.5px;margin-bottom:12px}
+  /* live alerts as cards */
+  .live .wrap{display:none}.mlist{display:block}
+  .mlist .mi{display:grid;grid-template-columns:22px 1fr auto;align-items:start;gap:0 10px;padding:14px 0;border-top:1px solid var(--line)}
+  .mlist .mi:first-child{border-top:0;padding-top:4px}
+  .mlist .rk{font:500 11px/20px var(--mono);color:var(--mute);font-variant-numeric:tabular-nums}
+  .mlist .nm{min-width:0}
+  .mlist .nm b{display:block;font:500 15px/20px var(--body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.005em}
+  .mlist .nm small{display:block;font:11px/16px var(--mono);color:var(--mute)}
+  .mlist .roe{text-align:right}
+  .mlist .roe b{display:block;font:500 20px/20px var(--mono);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .mlist .roe small{display:block;font:11px/16px var(--body);color:var(--mute)}
+  .mlist .meta{grid-column:2/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px 4px;margin:10px 0 0;padding:8px 10px;background:var(--bg);border-radius:8px}
+  .mlist .meta dt{font-size:10.5px;color:var(--mute);white-space:nowrap}
+  .mlist .meta dd{margin:0;font:500 13px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .mlist .meta dd.good{color:var(--good)}.mlist .meta dd.bad{color:var(--bad)}
+  .more{display:block;width:100%;margin-top:10px;background:var(--bg)}
+  .live .head .right{display:none}
+  /* main table: fewer columns, tighter rows */
+  .tools{margin:24px 0 10px;gap:8px}.tools h2{width:100%;font-size:22px}
+  .search{flex:1 1 100%}input{min-width:0;width:100%}select{flex:1}
+  table{min-width:0}
+  table.main th:nth-child(2),table.main td:nth-child(2),table.main th:nth-child(7),table.main td:nth-child(7),table.main th:nth-child(9),table.main td:nth-child(9),table.main th:nth-child(4),table.main td:nth-child(4),table.main th:nth-child(3),table.main td:nth-child(3){display:none}
+  table.main td:first-child{max-width:108px}
+  table.main th{white-space:normal;line-height:1.25;padding:9px 6px;vertical-align:bottom}
+  table.main td{padding:9px 6px}table.main th:first-child,table.main td:first-child{padding-left:12px}
+  table.main .rb{gap:0}
+  table.q4t th:nth-child(n),table.q4t td:nth-child(n){display:table-cell}
+  table.q4t th:nth-child(5),table.q4t td:nth-child(5),table.q4t th:nth-child(6),table.q4t td:nth-child(6){display:none}
+  table.q4t td:first-child{max-width:150px}
+  table.q4t td .sym{display:none}
+  th,td{padding:9px 10px;font-size:12.5px}td:first-child{font-size:13px;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+  td .tag{display:none}
+  .rb i{display:none}
+  .wrap{max-height:70vh;border-radius:14px}
+  .foot{font-size:11.5px}
+  .site{flex-direction:column;gap:4px;margin-top:28px}
+  .map{margin:0 -6px}
+}
+@media(hover:none) and (prefers-reduced-motion:no-preference){button{transition:transform 120ms var(--ease-out)}button:active{transform:scale(.97)}}
+@media(prefers-reduced-motion:reduce){.tp .pop,.tp.open .pop,.tip{transform:none!important}}
+h2,.brand h1{text-wrap:balance}.sub,.foot span{text-wrap:pretty}
+</style><script>try{var t=localStorage.getItem("gems_theme");if(t&&t!=="auto")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head><body>
+
+<!-- Sign-in screen (keeps casual visitors out; not real security) -->
+<style>#gate{position:fixed;inset:0;z-index:99999;background:var(--bg);display:flex;align-items:center;justify-content:center;font-family:var(--body);padding:20px}
+#gate form{position:relative;width:min(360px,100%);display:flex;flex-direction:column;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:30px 26px 24px;box-shadow:0 30px 60px -20px rgba(0,0,0,.25)}
+#gate .logo{margin-bottom:6px}
+#gate h1{font:500 30px/1.05 var(--display);margin:0;color:var(--ink);letter-spacing:-.02em}
+#gate h1 em{font-style:italic;color:var(--accent);font-weight:400}
+#gate .lead{margin:0 0 8px;color:var(--mute);font-size:13px}
+#gate input{padding:12px 14px;font:inherit;border:1px solid var(--line);border-radius:11px;background:var(--bg);color:var(--ink);min-width:0}
+#gate button{padding:12px;font:inherit;font-weight:600;border:0;border-radius:11px;background:var(--accent);color:var(--surface);cursor:pointer}
+#gate p.err{margin:0;color:var(--bad);font-size:13px;min-height:18px}</style>
+<div id="gate"><form id="gf">
+<h1>Turnaround <em>GEMS</em></h1><p class="lead">Sign in to see this quarter's results screen.</p>
+<input id="gu" placeholder="ID" autocomplete="username" autocapitalize="none" aria-label="ID"><input id="gp" type="password" placeholder="Password" autocomplete="current-password" aria-label="Password"><button>Sign in</button><p class="err" id="ge"></p></form></div>
+<script>/* Vault: every data file is encrypted. The password unwraps the site key in this browser;
+nothing readable is stored on GitHub. vjs(path,cb) fetches path+".enc", decrypts it and runs it. */
+(function(){var H="25888fd03b8e467f099462c619872f05661e3a2bb3b37815fccbc6d92529357d",g=document.getElementById("gate"),C=crypto.subtle,
+ub=function(b){var s=atob(b),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u},
+bu=function(u){var s="";for(var i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)},
+KJ=fetch("keys.json?v=1").then(function(r){return r.json()}),ready,unlock,Q=[];
+var P=new Promise(function(res){ready=res});
+async function hx(t){var b=await C.digest("SHA-256",new TextEncoder().encode(t));return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")}
+async function priv(kek){var K=await KJ,k=await C.importKey("raw",kek,"AES-GCM",false,["decrypt"]);
+ var pk=await C.decrypt({name:"AES-GCM",iv:ub(K.iv)},k,ub(K.wpk));
+ return C.importKey("pkcs8",pk,{name:"RSA-OAEP",hash:"SHA-256"},false,["decrypt"])}
+async function kekOf(pw){var K=await KJ,b=await C.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);
+ return new Uint8Array(await C.deriveBits({name:"PBKDF2",salt:ub(K.salt),iterations:K.iter,hash:"SHA-256"},b,256))}
+async function open(kek){var pk=await priv(kek);try{localStorage.setItem("gems_k",bu(kek))}catch(e){}g.remove();ready(pk)}
+window.vjs=function(path,cb){P.then(async function(pk){try{var r=await fetch(path.replace(/(\.js)/,"$1.enc"),{cache:"no-cache"});if(!r.ok)throw 0;
+ var E=await r.json(),k=await C.importKey("raw",await C.decrypt({name:"RSA-OAEP"},pk,ub(E.k)),"AES-GCM",false,["decrypt"]),
+ t=new TextDecoder().decode(await C.decrypt({name:"AES-GCM",iv:ub(E.iv)},k,ub(E.c))),x=document.createElement("script");
+ x.textContent=t;document.head.appendChild(x)}catch(e){}cb&&cb()})};
+var saved=null;try{saved=localStorage.getItem("gems_k")}catch(e){}
+if(saved)open(ub(saved)).catch(function(){try{localStorage.removeItem("gems_k")}catch(e){}});
+var gf=document.getElementById("gf");if(gf)gf.addEventListener("submit",async function(e){e.preventDefault();var er=document.getElementById("ge"),pw=document.getElementById("gp").value;
+ var h=await hx(document.getElementById("gu").value.trim().toLowerCase()+":"+pw);
+ if(h!==H){er.textContent="Wrong ID or password";return}er.textContent="Unlocking…";
+ try{await open(await kekOf(pw))}catch(x){er.textContent="Could not unlock the data"}})})();</script>
+
+<div class="tip" id="tip" role="status"></div>
+<div class="page">
+<header class="mast">
+  <div class="brand">
+    <div><h1>Turnaround <em>GEMS</em></h1><p>NSE and BSE results screen<span class="long"> · ROE and ROCE on trailing twelve months</span></p></div>
+  </div>
+  <div class="right">
+    <span class="chip" id="livechip"><span class="pulse"></span>Cloud scan <b>live</b></span>
+    <span class="chip hide-sm">Alerts via <b>ntfy</b></span>
+    <div class="tp" id="tp"><button id="tpb" aria-haspopup="true"><i></i>Theme</button><div class="pop" id="tpp"></div></div>
+  </div>
+</header>
+<script>(function(){var T=[["auto","Auto","linear-gradient(90deg,#fff 50%,#0c1311 50%)"],["light","Light","#f3f4f0"],["dark","Dark","#0b1210"],["sepia","Sepia","#e8d9c0"],["ocean","Ocean","#1565c0"],["rose","Rose","#b0285c"],["midnight","Midnight","#7aa2ff"],["forest","Forest","#7bd88f"],["dusk","Dusk","#ffa35c"],["mono","Mono","#000"]];
+var box=document.getElementById("tp"),pop=document.getElementById("tpp"),cur=localStorage.getItem("gems_theme")||"auto";
+function bar(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=getComputedStyle(document.body).getPropertyValue("--bg").trim()||"#0b6b5c"}
+function set(n){cur=n;localStorage.setItem("gems_theme",n);if(n==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.setAttribute("data-theme",n);render();bar()}
+function render(){pop.innerHTML="";T.forEach(function(t){var b=document.createElement("button");b.setAttribute("aria-pressed",t[0]===cur);b.innerHTML='<i style="background:'+t[2]+'"></i>'+t[1];b.onclick=function(){set(t[0])};pop.appendChild(b)})}
+document.getElementById("tpb").onclick=function(e){e.stopPropagation();box.classList.toggle("open")};
+document.addEventListener("click",function(e){if(!box.contains(e.target))box.classList.remove("open")});render();bar();matchMedia("(prefers-color-scheme:dark)").addEventListener("change",bar)})();</script>
+
+<div class="qtabs" id="qtabs" role="tablist"><button role="tab" data-v="sep" aria-selected="true"><b>Q2 FY27</b><span>Jul–Sep 2026</span></button><button role="tab" data-v="mar" aria-selected="false"><b>Q4 FY26</b><span>Jan–Mar 2026</span></button><button role="tab" data-v="micro" aria-selected="false"><b>Microcaps</b><span>₹200–1k Cr · SME</span></button></div>
+
+<!-- ============ Q2 FY27 (September quarter) ============ -->
+<div id="v-sep">
+<div class="kpis" id="kpis"></div>
+<div class="crit" id="crit"></div>
+<div id="scan" class="live"></div>
+<div class="card"><div class="head"><div><h2>Where the matches sit</h2><div class="sub">Each dot is a stock. Further right means faster sales growth, higher means better ROCE, bigger means larger market cap. Dashed lines mark the medians, so the top-right corner holds the fast growers that also use capital well.</div></div>
+<div class="legend"><span><i style="background:var(--accent)"></i>Profit rising</span><span><i style="background:var(--bad)"></i>Profit falling</span></div></div>
+<div id="map1" class="map"></div></div>
+<div class="swipe"><b>Rankings</b><span>Swipe for more →</span></div>
+<div class="grid3" id="ranks"></div>
+<div class="swipe"><b>Distributions</b><span>Swipe for more →</span></div>
+<div class="grid2"><div class="card"><h2>Sales growth spread</h2><div class="sub">Number of stocks by YoY quarterly sales growth</div><div id="c1"></div></div>
+<div class="card"><h2>Market cap spread</h2><div class="sub">Number of stocks by market cap, ₹ Cr</div><div id="c2"></div></div></div>
+<div class="tools"><h2>All matches</h2>
+<label class="search"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6" style="color:var(--mute)"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" style="color:var(--mute)"/></svg><input id="s" type="search" placeholder="Search company" aria-label="Search company" oninput="draw()"></label>
+<select id="f" aria-label="Filter" onchange="draw()"><option value="">All stocks</option><option value="profitdown">Profit falling YoY</option><option value="roce50">ROCE (TTM) above 50%</option><option value="mid">Market cap above ₹5,000 Cr</option><option value="clean">Profit and sales both rising</option></select>
+<button id="csv" class="btn" onclick="dl()">Export CSV</button></div>
+<div class="wrap"><table class="main"><thead><tr id="th"></tr></thead><tbody id="tb"></tbody></table></div>
+<div class="foot"><span id="cnt"></span><span>Quarter figures are each company's latest reported quarter, ₹ Cr. ROE = TTM net profit ÷ (equity capital + reserves). ROCE = (TTM PBT + interest) ÷ (equity + reserves + borrowings). 57 companies without TTM figures are excluded. Low base means quarterly sales under ₹100 Cr, which inflates growth %. Snapshot from Screener.in, 18 Dec 2026. Not investment advice.</span></div>
+</div>
+
+<!-- ============ Q4 FY26 (March quarter) ============ -->
+<div id="v-mar" hidden>
+<div class="kpis" id="q4k"></div>
+<div class="card"><div class="head"><div><h2>Where the Q4 matches sit</h2><div class="sub">Sales growth against ROCE for the March 2026 quarter. Bigger dots are larger companies. Dashed lines mark the medians.</div></div></div><div id="map2" class="map"></div></div>
+<div class="card" id="q4"><div class="head"><div><h2>Q4 FY26 matches</h2>
+<div class="sub">102 stocks that met every condition on their March 2026 quarter. ROE and ROCE use the four quarters to March 2026. Market cap and P/E are estimates from the late May 2026 price. Click a heading to sort.</div></div>
+<label class="search"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6" style="color:var(--mute)"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" style="color:var(--mute)"/></svg><input id="q4s" type="search" placeholder="Search company" aria-label="Search Q4 FY26 matches"></label></div>
+<div class="wrap" style="max-height:560px;box-shadow:none"><table class="main q4t"><thead><tr id="q4h"></tr></thead><tbody id="q4b"></tbody></table></div></div>
+</div>
+
+<!-- ============ Microcaps (Rs 200-1,000 Cr, incl. SME) ============ -->
+<div id="v-micro" hidden>
+<div class="kpis" id="mk"></div>
+<div class="crit" id="mcrit"></div>
+<div id="mscan" class="live"></div>
+<div class="card"><div class="head"><div><h2>Where the microcaps sit</h2><div class="sub">Sales growth against ROCE for the September 2026 quarter. Bigger dots are larger companies. Dashed lines mark the medians.</div></div></div><div id="map3" class="map"></div></div>
+<div class="card"><div class="head"><div><h2>Microcap matches, Q2 FY27</h2>
+<div class="sub" id="msub">Screener snapshot of every NSE, BSE and SME stock that met the microcap conditions on its September 2026 result. ROE and ROCE are worked out from trailing twelve-month profit; for SME companies that report every six months, that is the last two half-years. Click a heading to sort.</div></div>
+<label class="search"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6" style="color:var(--mute)"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" style="color:var(--mute)"/></svg><input id="ms" type="search" placeholder="Search company" aria-label="Search microcap matches"></label></div>
+<div class="wrap" style="max-height:560px;box-shadow:none"><table class="main q4t"><thead><tr id="mh"></tr></thead><tbody id="mb"></tbody></table></div></div>
+</div>
+
+<footer class="site"><span>Turnaround GEMS · screens NSE and BSE results against six conditions</span><span>Data: Screener.in snapshot and Yahoo Finance. Not investment advice.</span></footer>
+</div>
+
+<script>
+/* ---------- shared helpers ---------- */
+const $=id=>document.getElementById(id);
+const num=s=>s===''||s==null?NaN:parseFloat(String(s).replace(/[,%]/g,''));
+const fmt=(n,d=0)=>n==null||isNaN(n)?'–':n.toLocaleString('en-IN',{maximumFractionDigits:d});
+const pct=n=>n==null||isNaN(n)?'–':(n>0?'+':'')+fmt(n)+'%';
+const cls=n=>n>0?'pos':n<0?'neg':'';
+const med=a=>{a=a.filter(x=>x!=null&&!isNaN(x)).sort((x,y)=>x-y);return a[Math.floor(a.length/2)]};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* tooltip */
+const tip=$('tip');
+function showTip(e,html){tip.innerHTML=html;tip.classList.add('on');const w=tip.offsetWidth,h=tip.offsetHeight;let x=e.clientX+14,y=e.clientY-h-12;if(x+w>innerWidth-8)x=e.clientX-w-14;if(y<8)y=e.clientY+16;tip.style.left=x+'px';tip.style.top=y+'px'}
+function hideTip(){tip.classList.remove('on')}
+
+/* small KPI graphics */
+const G={
+ ring(v,max,col){const r=17,c=2*Math.PI*r,f=Math.max(0,Math.min(1,v/max));return `<svg class="g" width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="${r}" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="22" cy="22" r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c*f} ${c}" transform="rotate(-90 22 22)"/></svg>`},
+ bars(counts,col){const mx=Math.max(...counts),w=8,gap=3,H=30;return `<svg class="g" width="${counts.length*(w+gap)}" height="${H}" aria-hidden="true">${counts.map((c,i)=>{const h=Math.max(2,H*c/mx);return `<rect x="${i*(w+gap)}" y="${H-h}" width="${w}" height="${h}" rx="2" fill="${col}" opacity="${c===mx?1:.45}"/>`}).join('')}</svg>`},
+ range(v,lo,hi,col){const W=64,x=4+(W-8)*Math.max(0,Math.min(1,(v-lo)/(hi-lo)));return `<svg class="g" width="${W}" height="30" aria-hidden="true"><line x1="4" x2="${W-4}" y1="18" y2="18" stroke="var(--line)" stroke-width="4" stroke-linecap="round"/><circle cx="${x}" cy="18" r="6" fill="${col}" stroke="var(--surface)" stroke-width="2"/><text x="4" y="8" style="font-size:9px">${lo}</text><text x="${W-4}" y="8" text-anchor="end" style="font-size:9px">${hi}</text></svg>`},
+};
+const kpi=(v,l,s,cls='',g='')=>`<div class="kpi ${cls}">${g}<div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+const GROW_B=[[26,40,'26–40%'],[40,60,'40–60%'],[60,100,'60–100%'],[100,200,'100–200%'],[200,1e9,'200%+']];
+const MCAP_B=[[1000,2500,'1k–2.5k'],[2500,5000,'2.5k–5k'],[5000,10000,'5k–10k'],[10000,25001,'10k–25k']];
+const bucket=(B,vals)=>B.map(b=>vals.filter(v=>v>=b[0]&&v<b[1]).length);
+
+/* Growth vs quality map: x = sales growth (log), y = ROCE, size = market cap */
+const MAPS={};
+function scatter(el,pts){
+ MAPS[el]=pts;const box=$(el);
+ const W=Math.max(320,Math.round(box.clientWidth||1000)),H=W<640?300:Math.min(420,Math.round(W*.4)),pl=42,pr=12,pt=14,pb=42;
+ const ys=pts.map(p=>p.y).sort((a,b)=>a-b),p95=ys[Math.floor(ys.length*.95)]||100;
+ const x0=Math.log(25),x1=Math.log(1200),ymax=Math.max(40,Math.min(120,Math.ceil(p95*1.15/20)*20));
+ const X=v=>pl+(Math.log(Math.max(25.5,Math.min(1200,v)))-x0)/(x1-x0)*(W-pl-pr);
+ const Y=v=>pt+(1-Math.max(0,Math.min(ymax,v))/ymax)*(H-pt-pb);
+ const mLo=Math.min(...pts.map(p=>p.m)),mHi=Math.max(...pts.map(p=>p.m)),mSpan=Math.max(1,mHi-mLo);
+ const R=m=>(W<640?2.5:3)+(W<640?6:9)*Math.sqrt(Math.max(0,m-mLo)/mSpan);
+ let g='';
+ for(let v=0;v<=ymax;v+=20){g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${pl-8}" y="${Y(v)+4}" text-anchor="end">${v}%</text>`}
+ (W<640?[30,100,300,1000]:[30,50,100,200,500,1000]).forEach(v=>{g+=`<text x="${X(v)}" y="${H-pb+18}" text-anchor="middle">+${v}%</text>`});
+ g+=`<text x="${W-pr}" y="${H-4}" text-anchor="end">Sales growth YoY →</text><text x="${pl}" y="${H-4}">↑ ROCE TTM</text>`;
+ const mx=med(pts.map(p=>p.x)),my=med(pts.map(p=>p.y));
+ g+=`<line x1="${X(mx)}" x2="${X(mx)}" y1="${pt}" y2="${H-pb}" stroke="var(--mute)" stroke-dasharray="4 4" opacity=".6"/><line x1="${pl}" x2="${W-pr}" y1="${Y(my)}" y2="${Y(my)}" stroke="var(--mute)" stroke-dasharray="4 4" opacity=".6"/>`;
+ g+=`<text x="${W-pr-6}" y="${pt+14}" text-anchor="end" class="vl" style="font:500 12px var(--body);fill:var(--accent)">Fast and efficient</text>`;
+ const order=[...pts.keys()].sort((a,b)=>pts[b].m-pts[a].m);
+ g+=order.map(i=>{const p=pts[i];return `<circle data-i="${i}" cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="${R(p.m).toFixed(1)}" fill="${p.bad?'var(--bad)':'var(--accent)'}" fill-opacity="${p.y>ymax?.95:.62}" stroke="var(--surface)" stroke-width="1.5"/>`}).join('');
+ box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block;max-width:100%" role="img" aria-label="Scatter of sales growth against ROCE for ${pts.length} stocks">${g}</svg>`;
+ const svg=box.firstChild;
+ svg.addEventListener('pointermove',e=>{const c=e.target.closest('circle[data-i]');if(!c){hideTip();return}const p=pts[+c.dataset.i];
+  showTip(e,`<b>${esc(p.name)}${p.y>ymax?' (off the top of the chart)':''}</b><span>Sales ${pct(p.x)} · ROCE ${fmt(p.y)}%<br>ROE ${fmt(p.roe)}% · Mcap ₹${fmt(p.m)} Cr${p.bad?'<br>Profit down YoY':''}</span>`)});
+ svg.addEventListener('pointerleave',hideTip);
+}
+
+/* Histogram with hover */
+function hist(el,B,vals){
+ const W=560,H=220,pl=8,pr=8,pt=24,pb=34,bw=(W-pl-pr)/B.length;
+ const counts=bucket(B,vals),mx=Math.max(...counts),top=counts.indexOf(mx);
+ let g='';counts.forEach((c,i)=>{const h=(H-pt-pb)*c/mx,x=pl+i*bw+6,w=bw-12,y=H-pb-h;
+  g+=`<path d="M${x},${H-pb} V${y+6} a6,6 0 0 1 6,-6 H${x+w-6} a6,6 0 0 1 6,6 V${H-pb} Z" fill="var(--accent)" opacity="${i===top?1:.5}"><title>${B[i][2]}: ${c} stocks</title></path>
+  <text class="vl" x="${x+w/2}" y="${y-7}" text-anchor="middle">${c}</text>
+  <text x="${x+w/2}" y="${H-pb+18}" text-anchor="middle">${B[i][2]}</text>`});
+ g+=`<line x1="${pl}" x2="${W-pr}" y1="${H-pb}" y2="${H-pb}" stroke="var(--line)"/>`;
+ $(el).innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Distribution chart">${g}</svg>`}
+window.scatter=scatter;
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{for(const k in MAPS)if($(k).offsetParent)scatter(k,MAPS[k])},150)});
+</script>
+
+<script>(function(){var D=[],loading=false,H=[["Company",0],["Sales YoY",2],["ROE TTM",3],["ROCE TTM",4],["Mkt cap ₹Cr",5],["P/E",6]],k=3,asc=false,q="";
+var h=document.getElementById("q4h"),b=document.getElementById("q4b");
+document.getElementById("q4k").innerHTML=kpi("102","Stocks matching","all six conditions, Q4 FY26","hero")+kpi("+47%","Median sales growth","year on year, Mar 2026 qtr","",G.range(47,26,150,"var(--accent)"))+kpi("18%","Median ROE","four quarters to Mar 2026")+kpi("30.3x","Median P/E","estimate, late May 2026","",G.range(30.3,5,150,"var(--accent)"));
+function draw(){var r=D.filter(function(x){return(x[0]+" "+x[1]).toLowerCase().indexOf(q)>-1});r.sort(function(a,c){var i=k,x=a[i],y=c[i];return(typeof x==="string"?x.localeCompare(y):x-y)*(asc?1:-1)});
+h.innerHTML=H.map(function(c){return'<th class="'+(c[1]===k?"on":"")+'" data-d="'+(asc?" ↑":" ↓")+'" data-i="'+c[1]+'">'+c[0]+"</th>"}).join("");
+b.innerHTML=r.map(function(x){return"<tr><td>"+esc(x[0])+'<span class="sym">'+x[1]+'</span></td><td class="pos">+'+x[2].toFixed(0)+'%</td><td><span class="rb">'+x[3].toFixed(0)+'%<i><b style="width:'+Math.min(100,x[3]*2)+'%"></b></i></span></td><td><span class="rb">'+x[4].toFixed(0)+'%<i><b style="width:'+Math.min(100,x[4])+'%"></b></i></span></td><td>'+x[5].toLocaleString("en-IN")+"</td><td>"+x[6].toFixed(1)+"</td></tr>"}).join("")||'<tr><td colspan="6" style="text-align:center;color:var(--mute)">Loading…</td></tr>'}
+h.onclick=function(e){var i=e.target.getAttribute("data-i");if(i===null)return;i=+i;if(k===i)asc=!asc;else{k=i;asc=(i===0)}draw()};
+window.__loadQ4=function(){if(D.length||loading)return;loading=true;vjs("q4.js?v=3",function(){D=window.Q4||[];draw();if(window.scatter)window.scatter("map2",D.map(function(r){return{name:r[0],x:r[2],y:r[4],roe:r[3],m:r[5]}}))})};
+document.getElementById("q4s").oninput=function(){q=this.value.toLowerCase();draw()};draw()})();</script>
+<script>(function(){var t=document.getElementById("qtabs"),V={sep:document.getElementById("v-sep"),mar:document.getElementById("v-mar"),micro:document.getElementById("v-micro")};
+function set(v){if(!V[v])v="sep";if(v==="mar"&&window.__loadQ4)window.__loadQ4();if(v==="micro"&&window.__loadMicro)window.__loadMicro();for(var k in V)V[k].hidden=(k!==v);[].forEach.call(t.children,function(b){b.setAttribute("aria-selected",b.dataset.v===v)});try{localStorage.setItem("gems_q",v)}catch(e){}if(location.hash!=="#"+v)history.replaceState(null,"","#"+v);window.dispatchEvent(new Event("resize"))}
+t.onclick=function(e){var b=e.target.closest("button");if(b)set(b.dataset.v)};
+var h=location.hash.slice(1),sv=null;try{sv=localStorage.getItem("gems_q")}catch(e){}set(V[h]?h:(sv||"sep"))})();</script>
+<script>/* Microcaps: live cloud scan (data_micro.js) + Screener snapshot (micro.js), loaded when the tab first opens */
+(function(){var D=[],loaded=false,H=[["Company",0],["Sales YoY",2],["ROE TTM",3],["ROCE TTM",4],["Mkt cap ₹Cr",5],["P/E",6]],k=3,asc=false,q="";
+var h=document.getElementById("mh"),b=document.getElementById("mb");
+document.getElementById("mcrit").innerHTML='<b>All six met</b>'+['Market cap ₹200–1,000 Cr','Sales growth YoY > 30%','P/E 5–150','ROE (TTM) > 20%','ROCE (TTM) > 20%','Result after 30 Sep 2026'].map(function(c){return'<span class="c">'+c+'</span>'}).join('');
+function kpis(){var m=function(i){return med(D.map(function(r){return r[i]}))};document.getElementById("mk").innerHTML=kpi(D.length?String(D.length):"–","Microcaps matching","all six conditions, Q2 FY27","hero")+(D.length?kpi("+"+fmt(m(2))+"%","Median sales growth","year on year","",G.range(m(2),30,200,"var(--accent)"))+kpi(fmt(m(3))+"%","Median ROE","trailing twelve months")+kpi(fmt(m(6),1)+"x","Median P/E","5 to 150 allowed","",G.range(m(6),5,150,"var(--accent)")):"")}
+function draw(){var r=D.filter(function(x){return(x[0]+" "+x[1]).toLowerCase().indexOf(q)>-1});r.sort(function(a,c){var x=a[k],y=c[k];return(typeof x==="string"?x.localeCompare(y):x-y)*(asc?1:-1)});
+h.innerHTML=H.map(function(c){return'<th class="'+(c[1]===k?"on":"")+'" data-d="'+(asc?" ↑":" ↓")+'" data-i="'+c[1]+'">'+c[0]+"</th>"}).join("");
+b.innerHTML=r.map(function(x){return"<tr><td>"+esc(x[0])+'<span class="sym">'+esc(x[1])+'</span>'+(x[7]?'<span class="tag mute" title="Reports every six months">SME · half-yearly</span>':'')+'</td><td class="pos">+'+x[2].toFixed(0)+'%</td><td><span class="rb">'+x[3].toFixed(0)+'%<i><b style="width:'+Math.min(100,x[3]*1.5)+'%"></b></i></span></td><td><span class="rb">'+x[4].toFixed(0)+'%<i><b style="width:'+Math.min(100,x[4])+'%"></b></i></span></td><td>'+x[5].toLocaleString("en-IN")+"</td><td>"+x[6].toFixed(1)+"</td></tr>"}).join("")||'<tr><td colspan="6" style="text-align:center;color:var(--mute)">Loading…</td></tr>'}
+h.onclick=function(e){var i=e.target.getAttribute("data-i");if(i===null)return;i=+i;if(k===i)asc=!asc;else{k=i;asc=(i===0)}draw()};
+document.getElementById("ms").oninput=function(){q=this.value.toLowerCase();draw()};
+function add(src,cb){vjs(src,cb)}
+window.__loadMicro=function(){if(loaded)return;loaded=true;
+ add("data_micro.js?t="+Math.floor(Date.now()/6e4),function(){var go=function(){window.livePanel(window.MICRO,document.getElementById("mscan"),{title:"Live microcap alerts",what:"the six microcap conditions",pending:"The cloud scanner checks 658 microcap, small-cap and SME stocks every hour on market days. Results appear here after its first run."})};if(window.livePanel)go();else addEventListener("gems:main",go)});
+ add("micro.js?v=1",function(){D=window.MICROSNAP||[];kpis();draw();if(window.scatter)window.scatter("map3",D.map(function(r){return{name:r[0],x:r[2],y:r[4],roe:r[3],m:r[5]}}))})};
+kpis();draw();if(!document.getElementById("v-micro").hidden)window.__loadMicro()})();</script>
+<script type="text/gems" id="app-main">
+const D=window.SEP_RAW.split('\n').map(l=>{const a=l.split('|');return{name:a[0],cmp:num(a[1]),pe:num(a[2]),mcap:num(a[3]),np:num(a[4]),npVar:num(a[5]),sales:num(a[6]),salesVar:num(a[7]),roe:num(a[8]),roce:num(a[9])}});
+const LOW=100;
+const down=D.filter(d=>d.npVar<0);
+const mG=med(D.map(d=>d.salesVar)),mR=med(D.map(d=>d.roe)),mP=med(D.map(d=>d.pe));
+
+$('kpis').innerHTML=
+ kpi(D.length,'Stocks matching','all six conditions','hero')+
+ kpi(pct(mG),'Median sales growth','year on year','',G.bars(bucket(GROW_B,D.map(d=>d.salesVar)),'var(--accent)'))+
+ kpi(fmt(mR)+'%','Median ROE','TTM profit ÷ net worth')+
+ kpi(fmt(mP,1)+'x','Median P/E','range allowed 5 to 150','',G.range(mP,5,150,'var(--accent)'))+
+ kpi(down.length,'Profit falling YoY',`${Math.round(down.length/D.length*100)}% of matches, despite sales growth`,'warn',G.ring(down.length,D.length,'var(--warn)'));
+
+const tick='<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5l2.5 2.5L10 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+$('crit').innerHTML='<b>All six met</b>'+['Market cap ₹1,000–25,000 Cr','Sales growth YoY > 26%','P/E 5–150','ROE (TTM) > 10%','ROCE (TTM) > 10%','Result after 30 Sep 2026'].map(c=>`<span class="c">${c}</span>`).join('');
+
+scatter('map1',D.filter(d=>!isNaN(d.salesVar)&&!isNaN(d.roce)).map(d=>({name:d.name,x:d.salesVar,y:d.roce,roe:d.roe,m:d.mcap,bad:d.npVar<0})));
+
+const rankCard=(eb,t,sub,rows,valf,barf,bad,extra)=>{
+ const mx=Math.max(...rows.map(barf));
+ return `<div class="card"><h2>${t}</h2><div class="sub">${sub}</div><ol class="rank ${bad?'bad':''}">${rows.map((r,i)=>`<li><span class="i">${i+1}</span><div class="n"><div title="${esc(r.name)}">${esc(r.name)}${extra?extra(r):''}</div><div class="bar"><i style="width:${Math.max(3,barf(r)/mx*100)}%"></i></div></div><span class="val ${bad?'neg':''}">${valf(r)}</span></li>`).join('')}</ol></div>`};
+const topN=(a,f,n=10)=>[...a].sort(f).slice(0,n);
+$('ranks').innerHTML=
+ rankCard('Top 10','Strongest on ROCE','By TTM ROCE. Lenders read high because interest is their cost of doing business.',topN(D,(a,b)=>b.roce-a.roce),r=>fmt(r.roce)+'%',r=>r.roce)+
+ rankCard('Top 10','Biggest sales jumps','By YoY sales growth. Tiny bases inflate these.',topN(D,(a,b)=>b.salesVar-a.salesVar),r=>pct(r.salesVar),r=>Math.log10(r.salesVar),false,r=>r.sales<LOW?'<span class="tag warn">low base</span>':'')+
+ rankCard('Watch list','Weaker profit trends',`${down.length} stocks grew sales but profit fell. The 10 steepest falls.`,topN(down,(a,b)=>a.npVar-b.npVar),r=>pct(r.npVar),r=>-r.npVar,true,r=>`<span class="tag mute">sales ${pct(r.salesVar)}</span>`);
+
+hist('c1',GROW_B,D.map(d=>d.salesVar));
+hist('c2',MCAP_B,D.map(d=>d.mcap));
+
+/* Table */
+const cols=[['name','Company'],['cmp','CMP ₹'],['mcap','Mkt cap ₹Cr'],['pe','P/E'],['roe','ROE TTM'],['roce','ROCE TTM'],['sales','Sales Qtr ₹Cr'],['salesVar','Sales YoY'],['np','NP Qtr ₹Cr'],['npVar','Profit YoY']];
+let sk='roce',sd=-1,view=[];
+function head(){$('th').innerHTML=cols.map(c=>`<th class="${c[0]===sk?'on':''}" data-d="${sd<0?' ↓':' ↑'}" onclick="sortBy('${c[0]}')">${c[1]}</th>`).join('')}
+function sortBy(k){sd=sk===k?-sd:(k==='name'?1:-1);sk=k;draw()}
+function draw(){
+ const q=$('s').value.toLowerCase(),f=$('f').value;
+ view=D.filter(d=>d.name.toLowerCase().includes(q)&&(f===''||(f==='profitdown'&&d.npVar<0)||(f==='roce50'&&d.roce>50)||(f==='mid'&&d.mcap>5000)||(f==='clean'&&d.npVar>0)));
+ view.sort((a,b)=>sk==='name'?sd*a.name.localeCompare(b.name):sd*((isNaN(a[sk])?-1e9:a[sk])-(isNaN(b[sk])?-1e9:b[sk])));
+ head();
+ $('tb').innerHTML=view.map(d=>`<tr><td>${esc(d.name)}${d.sales<LOW?'<span class="tag warn">low base</span>':''}${d.npVar<0?'<span class="tag bad">profit down</span>':''}</td><td>${fmt(d.cmp,2)}</td><td>${fmt(d.mcap)}</td><td>${fmt(d.pe,1)}</td><td><span class="rb">${fmt(d.roe)}%<i><b style="width:${Math.min(100,d.roe*2)}%"></b></i></span></td><td><span class="rb">${fmt(d.roce)}%<i><b style="width:${Math.min(100,d.roce)}%"></b></i></span></td><td>${fmt(d.sales)}</td><td class="${cls(d.salesVar)}">${pct(d.salesVar)}</td><td>${fmt(d.np)}</td><td class="${cls(d.npVar)}">${pct(d.npVar)}</td></tr>`).join('');
+ $('cnt').textContent=`Showing ${view.length} of ${D.length} stocks`;
+}
+function dl(){const rows=[cols.map(c=>c[1]).join(',')].concat(view.map(d=>cols.map(c=>c[0]==='name'?'"'+d.name+'"':(isNaN(d[c[0]])?'':d[c[0]])).join(',')));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));a.download='turnaround-gems-matches.csv';a.click()}
+draw();
+
+/* Live scan panel: data.js / data_micro.js are written by scanner.py in the cloud */
+function livePanel(S,el,o){
+ if(!el)return;
+ if(!S){el.innerHTML=`<div class="card"><h2>${o.title}</h2><div class="sub">${o.pending}</div></div>`;return}
+ const m=S.rows.filter(r=>r.status==='match').sort((a,b)=>b.roe-a.roe);
+ const cnt=k=>S.counts?(S.counts[k]||0):S.rows.filter(r=>r.status===k).length;
+ const pend=S.done<S.total;
+ if(o.chip)$('livechip').innerHTML=`<span class="pulse"></span>Cloud scan · <b>${esc(S.generated)}</b>`;
+ const newSet=new Set(S.new||[]);
+ el.innerHTML=`<div class="card"><div class="head"><div><h2>${o.title}</h2><div class="sub">${m.length} stocks pass ${o.what} on TTM figures from Yahoo Finance. Scanned ${S.done} of ${S.total}${pend?' (scan running)':''}, updated ${esc(S.generated)}. New matches push to your phone through ntfy.</div></div>
+ <div class="right"><span class="chip"><b>${m.length}</b> matching</span><span class="chip"><b>${cnt('incomplete')}</b> incomplete</span><span class="chip"><b>${cnt('no data')+cnt('error')}</b> no data</span></div></div>
+ <div class="wrap" style="max-height:360px;box-shadow:none"><table style="min-width:860px"><thead><tr><th>Company</th><th>Mkt cap ₹Cr</th><th>P/E</th><th>ROE TTM</th><th>ROCE TTM</th><th>Sales YoY</th><th title="Share price change over the last 12 months">1Y return</th><th>Quarter</th></tr></thead><tbody>${m.map(r=>`<tr><td>${esc(r.name)}<span class="sym">${esc(r.sym)}</span>${newSet.has(r.sym)?'<span class="tag mute">new</span>':''}</td><td>${fmt(r.mcap)}</td><td>${fmt(r.pe,1)}</td><td><span class="rb">${fmt(r.roe)}%<i><b style="width:${Math.min(100,(r.roe||0)*2)}%"></b></i></span></td><td>${fmt(r.roce)}%</td><td class="${cls(r.sales_growth)}">${r.sales_growth!=null?pct(r.sales_growth):'<span class="tag warn">Screener</span>'}</td><td class="${cls(r.ret1y)}">${r.ret1y!=null?pct(r.ret1y):'<span style="color:var(--mute)">–</span>'}</td><td>${esc(r.latest_q)}</td></tr>`).join('')||'<tr><td colspan="8" style="text-align:center;color:var(--mute)">No matches yet</td></tr>'}</tbody></table></div>
+ <div class="mlist"></div><button class="more"></button></div>`;
+ const ml=el.querySelector(".mlist"),mb=el.querySelector(".more");
+ let shown=20;
+ const tc=n=>n===n.toUpperCase()?n.toLowerCase().replace(/(^|[\s(.&-])([a-z])/g,(a,b,c)=>b+c.toUpperCase()):n;
+ const card=(r,i)=>`<div class="mi"><span class="rk">${String(i+1).padStart(2,'0')}</span><div class="nm"><b>${esc(tc(r.name))}</b><small>${esc(r.sym)}${newSet.has(r.sym)?'<span class="tag mute">new</span>':''}</small></div><div class="roe"><b>${fmt(r.roe)}%</b><small>ROE</small></div><dl class="meta"><div><dt>ROCE</dt><dd>${fmt(r.roce)}%</dd></div><div><dt>Sales YoY</dt><dd class="${cls(r.sales_growth)}">${r.sales_growth!=null?pct(r.sales_growth):'n/a'}</dd></div><div><dt>1Y return</dt><dd class="${cls(r.ret1y)}">${r.ret1y!=null?pct(r.ret1y):'–'}</dd></div><div><dt>P/E</dt><dd>${fmt(r.pe,1)}</dd></div><div><dt>Mcap ₹Cr</dt><dd>${fmt(r.mcap)}</dd></div></dl></div>`;
+ const paint=()=>{ml.innerHTML=m.slice(0,shown).map((r,i)=>card(r,i)).join('')||'<div style="color:var(--mute);padding:10px 0">No matches yet</div>';const b=mb;b.hidden=shown>=m.length;b.textContent=`Show all ${m.length}`};
+ mb.onclick=()=>{shown=m.length;paint()};paint();
+}
+livePanel(window.SCAN,$('scan'),{title:'Live alerts',what:'all six conditions',chip:true,pending:'Waiting for the first cloud scan.'});
+window.livePanel=livePanel;
+</script><script>/* boot: after unlock, load the Sep snapshot and the live scan, then run the main view */
+vjs("sep.js?v=3",function(){vjs("data.js?t="+Math.floor(Date.now()/6e4),function(){var x=document.createElement("script");
+x.textContent=document.getElementById("app-main").textContent;document.body.appendChild(x);dispatchEvent(new Event("gems:main"));dispatchEvent(new Event("resize"))})});</script>
+</body></html>
