@@ -325,7 +325,7 @@ def scan(sym, target):
     return out
 
 
-HIST_PATHS = ("/price-history", "/history", "/prices", "/price_history", "/ohlcv")
+HIST_PATH = "/price"          # GET /v1/stocks/{symbol}/price?days=&interval=&end_date= (from the API spec)
 
 
 def _bars(r):
@@ -344,19 +344,12 @@ def _bars(r):
 
 
 def _history(sym, **kw):
-    """Price-history call; finds the endpoint name once and remembers it. (bars, first_stored_date)."""
-    meta = cache().setdefault("_meta", {})
-    paths = [meta["hist"]] if meta.get("hist") else [p for p in HIST_PATHS if p not in meta.get("hist_no", [])]
-    for p in paths:
-        r = get("/stocks/" + urllib.parse.quote(tt_symbol(sym)) + p, interval="daily", **kw)
-        if r is None:
-            if not meta.get("hist"):
-                meta.setdefault("hist_no", []).append(p)
-            continue
-        meta["hist"] = p
-        first = ((r.get("meta") or {}).get("coverage") or {}).get("first_stored_date") if isinstance(r, dict) else None
-        return _bars(r), first
-    return [], None
+    """Price-history call: (bars oldest first, first_stored_date)."""
+    r = get("/stocks/" + urllib.parse.quote(tt_symbol(sym)) + HIST_PATH, interval="daily", **kw)
+    if not isinstance(r, dict):
+        return [], None
+    first = ((r.get("meta") or {}).get("coverage") or {}).get("first_stored_date")
+    return _bars(r), first
 
 
 def add_return(row):
@@ -364,10 +357,10 @@ def add_return(row):
     (then row['listed'] = 'Aug 2026'). Reference price refreshed weekly; a listing price never changes."""
     c = cache().setdefault(row["sym"], {})
     price = (c.get("quote") or {}).get("price")
-    ref = c.get("ref")
-    if not ref or (not ref.get("listed") and not _fresh(c, "ref", 24 * 7)):
+    ref = c.get("ref2")
+    if "ref2" not in c or (not (ref or {}).get("listed") and not _fresh(c, "ref2", 24 * 7)):
         year_ago = date.fromordinal(date.today().toordinal() - 365)
-        bars, first = _history(row["sym"], days=10, end_date=str(year_ago))
+        bars, first = _history(row["sym"], days=20, end_date=str(year_ago))
         if bars:
             ref = {"close": bars[-1][1]}
         elif first and first > str(year_ago):
@@ -376,7 +369,10 @@ def add_return(row):
             ref = {"close": bars[0][1], "listed": first} if bars else None
         else:
             ref = None
-        c["ref"], c["ref_at"] = ref, time.time()
+        if not bars and first is None:
+            return row                             # no answer at all: try again next run
+        c["ref2"], c["ref2_at"] = ref, time.time()
+        c.pop("ref", None); c.pop("ref_at", None)
     if ref and price:
         row["ret1y"] = (price / ref["close"] - 1) * 100
         if ref.get("listed"):
