@@ -35,6 +35,20 @@ def _col(t, label_end, *names):
     return tt._n(vals[ends.index(label_end)])
 
 
+def _half_revenue(sym, c):
+    """Revenue of the half-years ending Mar 2026 and Mar 2025, from the fundamentals series."""
+    if "h2" not in c:
+        r = tt.get(_sym_path(sym) + "/fundamentals", metrics="revenue", period_type="half_year",
+                   **{"from": "2024-10-01", "to": "2026-03-31"})
+        by = {}
+        for x in (r or {}).get("data") or [] if isinstance(r, dict) else []:
+            if x.get("metric") == "revenue" and tt._n(x.get("value")) is not None:
+                by.setdefault(x.get("basis"), {})[str(x.get("period_end"))[:10]] = tt._n(x["value"])
+        pick = next((v for v in by.values() if "2026-03-31" in v and "2025-03-31" in v), None)
+        c["h2"] = [pick["2026-03-31"], pick["2025-03-31"]] if pick else None
+    return tuple(c["h2"]) if c["h2"] else (None, None)
+
+
 def check(sym, c):
     """Returns (row, reason). row is filled when sym meets every rule."""
     if not c.get("q"):
@@ -51,9 +65,10 @@ def check(sym, c):
     t = c["q"]
     ends = [tt._end(p) for p in t["periods"]]
     sales = tt._row(t, "Sales", "Revenue", "Total Revenue", "Revenue from Operations")
-    if sales is None or Q_END not in ends or Q_PREV not in ends:
-        return None, "no Mar 2026 / Mar 2025 figures"
-    cur, prev = tt._n(sales[ends.index(Q_END)]), tt._n(sales[ends.index(Q_PREV)])
+    if sales is not None and Q_END in ends and Q_PREV in ends:
+        cur, prev = tt._n(sales[ends.index(Q_END)]), tt._n(sales[ends.index(Q_PREV)])
+    else:
+        cur, prev = _half_revenue(sym, c)       # SME half-yearly reporters: H2 FY26 vs H2 FY25
     if cur is None or not prev or prev <= 0:
         return None, "no Mar 2026 / Mar 2025 figures"
     growth = (cur / prev - 1) * 100
@@ -115,9 +130,16 @@ def check(sym, c):
         px = (tt.cache().get("_meta") or {}).get("q4_px", {}).get(sym)   # price + market cap from the screen
         if px and px[0] and px[1]:
             qt = {**qt, "price": px[0], "mcap": px[1]}
-    if not (qt.get("price") and qt.get("mcap")):
-        return None, "no share count"
-    mcap = c["may26"] * qt["mcap"] / qt["price"]
+    if qt.get("price") and qt.get("mcap"):
+        mcap = c["may26"] * qt["mcap"] / qt["price"]
+    else:                                       # no live price today: P/E from FY26 EPS instead
+        if "pl26" not in c:
+            r = tt.get(_sym_path(sym) + "/financials", section="profit_loss", periods=3)
+            c["pl26"] = tt._table(r) if r else None
+        eps = _col(c["pl26"], Q_END, "EPS in Rs", "EPS", "Basic EPS", "EPS (Rs)")
+        if not eps or eps <= 0:
+            return None, "no share count"
+        mcap = c["may26"] / eps * np_
     if not RULES["mcap_min"] < mcap < RULES["mcap_max"]:
         return None, "market cap"
     pe = mcap / np_
