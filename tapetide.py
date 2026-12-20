@@ -325,6 +325,66 @@ def scan(sym, target):
     return out
 
 
+HIST_PATHS = ("/price-history", "/history", "/prices", "/price_history", "/ohlcv")
+
+
+def _bars(r):
+    """[(date_str, close)] oldest first, from a price-history response (objects or '|' rows)."""
+    out = []
+    data = r.get("data") if isinstance(r, dict) else r
+    if isinstance(data, dict):
+        data = data.get("bars") or data.get("prices") or data.get("data")
+    cols = ((r.get("meta") or {}).get("columns") or "").split("|") if isinstance(r, dict) else []
+    for b in data or []:
+        if isinstance(b, str) and cols:
+            b = dict(zip(cols, b.split("|")))
+        if isinstance(b, dict) and _n(b.get("close")):
+            out.append((str(b.get("date", ""))[:10], _n(b["close"])))
+    return out
+
+
+def _history(sym, **kw):
+    """Price-history call; finds the endpoint name once and remembers it. (bars, first_stored_date)."""
+    meta = cache().setdefault("_meta", {})
+    paths = [meta["hist"]] if meta.get("hist") else [p for p in HIST_PATHS if p not in meta.get("hist_no", [])]
+    for p in paths:
+        r = get("/stocks/" + urllib.parse.quote(tt_symbol(sym)) + p, interval="daily", **kw)
+        if r is None:
+            if not meta.get("hist"):
+                meta.setdefault("hist_no", []).append(p)
+            continue
+        meta["hist"] = p
+        first = ((r.get("meta") or {}).get("coverage") or {}).get("first_stored_date") if isinstance(r, dict) else None
+        return _bars(r), first
+    return [], None
+
+
+def add_return(row):
+    """Fill row['ret1y'] from price history: 1-year change, or change since listing for newer stocks
+    (then row['listed'] = 'Aug 2026'). Reference price refreshed weekly; a listing price never changes."""
+    c = cache().setdefault(row["sym"], {})
+    price = (c.get("quote") or {}).get("price")
+    ref = c.get("ref")
+    if not ref or (not ref.get("listed") and not _fresh(c, "ref", 24 * 7)):
+        year_ago = date.fromordinal(date.today().toordinal() - 365)
+        bars, first = _history(row["sym"], days=10, end_date=str(year_ago))
+        if bars:
+            ref = {"close": bars[-1][1]}
+        elif first and first > str(year_ago):
+            d0 = datetime.strptime(first, "%Y-%m-%d").date()
+            bars, _ = _history(row["sym"], days=12, end_date=str(date.fromordinal(d0.toordinal() + 12)))
+            ref = {"close": bars[0][1], "listed": first} if bars else None
+        else:
+            ref = None
+        c["ref"], c["ref_at"] = ref, time.time()
+    if ref and price:
+        row["ret1y"] = (price / ref["close"] - 1) * 100
+        if ref.get("listed"):
+            d0 = datetime.strptime(ref["listed"], "%Y-%m-%d").date()
+            row["listed"] = calendar.month_abbr[d0.month] + " " + str(d0.year)
+    return row
+
+
 def probe():
     """Test run: show the response SHAPE (keys only, no figures) for a few known stocks."""
     def shape(o, d=0):

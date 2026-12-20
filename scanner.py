@@ -269,7 +269,7 @@ def alert_text(rows_by_sym, new):
     return "\n".join(lines)
 
 
-SLIM = ("sym", "name", "mcap", "pe", "roe", "roce", "sales_growth", "ret1y", "latest_q", "status", "src")
+SLIM = ("sym", "name", "mcap", "pe", "roe", "roce", "sales_growth", "ret1y", "listed", "latest_q", "status", "src")
 
 
 def quarter_target(today):
@@ -406,7 +406,15 @@ def main():
             return None
         except Exception:
             return None
-        return evaluate(r) if r.get("latest_q") else None
+        if not r.get("latest_q"):
+            return None
+        r = evaluate(r)
+        if r.get("status") == "match" and r.get("ret1y") is None:
+            try:
+                tt.add_return(r)       # one extra call a week per matched stock
+            except Exception:
+                pass
+        return r
 
     rows, tt_used, tt_budget = [], 0, 0
     for i, s in enumerate(syms, 1):
