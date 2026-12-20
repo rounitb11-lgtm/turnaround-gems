@@ -112,6 +112,10 @@ def check(sym, c):
                   "name": tt._name(r)}
             c["quote"], c["quote_at"] = qt, time.time()
     if not (qt.get("price") and qt.get("mcap")):
+        px = (tt.cache().get("_meta") or {}).get("q4_px", {}).get(sym)   # price + market cap from the screen
+        if px and px[0] and px[1]:
+            qt = {**qt, "price": px[0], "mcap": px[1]}
+    if not (qt.get("price") and qt.get("mcap")):
         return None, "no share count"
     mcap = c["may26"] * qt["mcap"] / qt["price"]
     if not RULES["mcap_min"] < mcap < RULES["mcap_max"]:
@@ -145,8 +149,8 @@ def universe(here, cache):
     are above 15% (Tapetide's screen: annual figures on average equity, so it never drops a stock
     that clears 20% on our basis), plus the existing microcap list. Built once, then kept."""
     meta = cache.setdefault("_meta", {})
-    if not meta.get("q4_universe"):
-        syms, cur = [], None
+    if not meta.get("q4_universe") or "q4_px" not in meta:
+        syms, cur, px = [], None, {}
         for _ in range(80):
             kw = {"query": SCREEN, "limit": 50}
             if cur:
@@ -156,12 +160,15 @@ def universe(here, cache):
                 break
             data = r.get("data")
             rows = data if isinstance(data, list) else (data or {}).get("results") or (data or {}).get("rows") or []
-            syms += [x.get("symbol") for x in rows if isinstance(x, dict) and x.get("symbol")]
+            for x in rows:
+                if isinstance(x, dict) and x.get("symbol"):
+                    syms.append(x["symbol"])
+                    px[x["symbol"]] = [tt._n(x.get("ltp")), tt._n(x.get("market_cap_cr"))]
             cur = (r.get("meta") or {}).get("next_cursor")
             if not cur:
                 break
         if syms:
-            meta["q4_universe"] = sorted(set(syms))
+            meta["q4_universe"], meta["q4_px"] = sorted(set(syms)), px
         print("screen: stocks found:", len(set(syms)))
     old = open(os.path.join(here, "micro_candidates.txt")).read().split()
     extra = [s for s in meta.get("q4_universe", []) if s not in set(old)]
@@ -173,7 +180,7 @@ def run(here, ntfy, seal_file):
     syms, n_new = universe(here, cache)
     print("stocks to check:", len(syms), "| new from the full screen:", n_new)
     sent = set(cache.setdefault("_meta", {}).setdefault("q4micro_sent", []))
-    matches, reasons, left = [], {}, 0
+    matches, reasons, left, dbg = [], {}, 0, {}
     for i, s in enumerate(syms, 1):
         c = cache.setdefault(s, {})
         try:
@@ -187,6 +194,8 @@ def run(here, ntfy, seal_file):
             matches.append(m)
         else:
             reasons[why] = reasons.get(why, 0) + 1
+            if why in ("no share count", "no Mar 2026 / Mar 2025 figures", "no Mar 2026 balance sheet"):
+                dbg.setdefault(why, []).append([s, (c.get("q") or {}).get("periods", [])[-8:]])
         if i % 50 == 0:
             print(f"{i}/{len(syms)} checked, matches so far: {len(matches)}", flush=True)
             tt.save_cache()
@@ -210,7 +219,7 @@ def run(here, ntfy, seal_file):
     out = os.path.join(here, "q4micro.js")
     with open(out, "w") as f:
         f.write("window.Q4MICRO=" + json.dumps({"generated": time.strftime("%d %b %Y, %H:%M"), "rows": matches,
-                                                "left": left}, separators=(",", ":")) + ";")
+                                                "left": left, "reasons": reasons, "dbg": dbg}, separators=(",", ":")) + ";")
     seal_file(out)
     print(f"q4 micro test: {len(matches)} matches ({len(new)} alerted now), {left} left for the next run")
     print("not matched, by first failed rule:", dict(sorted(reasons.items(), key=lambda x: -x[1])))
