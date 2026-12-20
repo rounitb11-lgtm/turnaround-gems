@@ -40,7 +40,7 @@ jobs:
           if [ "${{ github.event.schedule }}" = "15,35,55 4-16 * * 1-6" ]; then MODE=fast; fi
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then MODE="${{ github.event.inputs.mode }}"; fi
           echo "MODE=$MODE" >> "$GITHUB_ENV"
-          python scanner.py --notify --mode "$MODE"
+          TAPETIDE_RUN_BUDGET=450 python scanner.py --notify --mode "$MODE"
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           TAPETIDE_TOKEN: ${{ secrets.TAPETIDE_TOKEN }}
@@ -49,7 +49,7 @@ jobs:
       - name: Scan microcaps (Rs 200-1,000 Cr incl. SME)
         continue-on-error: true   # a problem here never blocks the main results from saving
         if: env.MODE != 'probe'
-        run: python scanner.py --universe micro --notify --mode "$MODE"
+        run: TAPETIDE_RUN_BUDGET=850 python scanner.py --universe micro --notify --mode "$MODE"
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           TAPETIDE_TOKEN: ${{ secrets.TAPETIDE_TOKEN }}
