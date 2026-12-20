@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "full or fast"
+        description: "full, fast, or probe (checks the Tapetide connection only)"
         default: "full"
 permissions:
   contents: write
@@ -31,6 +31,7 @@ jobs:
           path: |
             state.json
             state_micro.json
+            tt_cache.json
           key: scan-state-${{ github.run_id }}
           restore-keys: scan-state-
       - name: Scan
@@ -42,13 +43,16 @@ jobs:
           python scanner.py --notify --mode "$MODE"
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TAPETIDE_TOKEN: ${{ secrets.TAPETIDE_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       - name: Scan microcaps (Rs 200-1,000 Cr incl. SME)
         continue-on-error: true   # a problem here never blocks the main results from saving
+        if: env.MODE != 'probe'
         run: python scanner.py --universe micro --notify --mode "$MODE"
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TAPETIDE_TOKEN: ${{ secrets.TAPETIDE_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       - name: Save scan memory
@@ -59,8 +63,10 @@ jobs:
           path: |
             state.json
             state_micro.json
+            tt_cache.json
           key: scan-state-${{ github.run_id }}
       - name: Save results (encrypted only)
+        if: env.MODE != 'probe'
         run: |
           git config user.name "scanner"
           git config user.email "scanner@users.noreply.github.com"
