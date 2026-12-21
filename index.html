@@ -164,7 +164,11 @@ input{min-width:220px}select{cursor:pointer}
 table{width:100%;border-collapse:collapse;min-width:900px}
 th{position:sticky;top:0;background:var(--sheet);z-index:1;text-align:right;padding:var(--s3) var(--s3);border-bottom:var(--bar) solid var(--rule-2);font:500 var(--t-sm)/1.3 var(--font-body);color:var(--mute);cursor:pointer;white-space:nowrap;user-select:none}
 th:hover{color:var(--ink)}
-th:first-child,td:first-child{text-align:left}th.on{color:var(--ink)}th.on::after{content:attr(data-d);color:var(--accent)}
+th:first-child,td:first-child{text-align:left}th.on{color:var(--ink)}
+.sh{display:inline-flex;align-items:center;gap:6px;padding:0;margin:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;white-space:inherit;text-align:inherit}
+.sh:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.si{flex:none}.si path{fill:var(--mute);opacity:.4;transition:opacity var(--dur-micro) var(--ease)}.si path.a{fill:var(--accent);opacity:1}
+th:hover .si path{opacity:.75}th:hover .si path.a{opacity:1}
 td{padding:11px var(--s3);border-bottom:var(--hair) solid var(--rule);text-align:right;white-space:nowrap;font-size:var(--t-sm);color:var(--ink)}
 tbody tr:last-child td{border-bottom:0}
 td:first-child{font:500 var(--t-sm) var(--font-display);letter-spacing:-.005em;position:sticky;left:0;background:var(--sheet)}
@@ -367,6 +371,9 @@ const pct=n=>n==null||isNaN(n)?'–':(n>0?'+':'')+fmt(n)+'%';
 const cls=n=>n>0?'pos':n<0?'neg':'';
 const med=a=>{a=a.filter(x=>x!=null&&!isNaN(x)).sort((x,y)=>x-y);return a[Math.floor(a.length/2)]};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* sortable heading: label plus a two-way icon; the lit half shows the current order */
+const SI=st=>`<svg class="si" width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><path class="${st==='asc'?'a':''}" d="M4 1 7.5 5h-7z"/><path class="${st==='desc'?'a':''}" d="M4 11 .5 7h7z"/></svg>`;
+const SH=(label,st,attrs='',title='')=>`<th class="${st?'on':''}" aria-sort="${st==='asc'?'ascending':st==='desc'?'descending':'none'}" ${attrs}><button type="button" class="sh"${title?` title="${title}"`:''}>${label}${SI(st)}</button></th>`;
 
 /* tooltip */
 const tip=$('tip');
@@ -422,9 +429,9 @@ let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{for(co
 var h=document.getElementById("q4h"),b=document.getElementById("q4b");
 document.getElementById("q4k").innerHTML=kpi("102","Stocks matching","all six conditions, Q4 FY26","hero")+kpi("+47%","Median sales growth","year on year, Mar 2026 quarter")+kpi("18%","Median ROE","four quarters to Mar 2026")+kpi("30.3x","Median P/E","estimate, late May 2026");
 function draw(){var r=D.filter(function(x){return(x[0]+" "+x[1]).toLowerCase().indexOf(q)>-1});r.sort(function(a,c){var i=k,x=a[i],y=c[i];return(typeof x==="string"?x.localeCompare(y):x-y)*(asc?1:-1)});
-h.innerHTML=H.map(function(c){return'<th class="'+(c[1]===k?"on":"")+'" data-d="'+(asc?" ↑":" ↓")+'" data-i="'+c[1]+'">'+c[0]+"</th>"}).join("");
+h.innerHTML=H.map(function(c){return SH(c[0],c[1]===k?(asc?"asc":"desc"):"",'data-i="'+c[1]+'"')}).join("");
 b.innerHTML=r.map(function(x){return"<tr><td>"+esc(x[0])+'<span class="sym">'+x[1]+'</span></td><td class="pos">+'+x[2].toFixed(0)+'%</td><td><span class="rb">'+x[3].toFixed(0)+'%<i><b style="width:'+Math.min(100,x[3]*2)+'%"></b></i></span></td><td><span class="rb">'+x[4].toFixed(0)+'%<i><b style="width:'+Math.min(100,x[4])+'%"></b></i></span></td><td>'+x[5].toLocaleString("en-IN")+"</td><td>"+x[6].toFixed(1)+"</td></tr>"}).join("")||'<tr><td colspan="6" style="text-align:center;color:var(--mute)">'+(D.length?"No company matches that search":"Loading the Q4 FY26 list")+'</td></tr>'}
-h.onclick=function(e){var i=e.target.getAttribute("data-i");if(i===null)return;i=+i;if(k===i)asc=!asc;else{k=i;asc=(i===0)}draw()};
+h.onclick=function(e){var t=e.target.closest("th[data-i]");if(!t)return;var i=+t.getAttribute("data-i");if(k===i)asc=!asc;else{k=i;asc=true}draw()};
 window.__loadQ4=function(){if(D.length||loading)return;loading=true;vjs("q4.js?v=3",function(){D=window.Q4||[];draw();if(window.scatter)window.scatter("map2",D.map(function(r){return{name:r[0],x:r[2],y:r[4],roe:r[3],m:r[5]}}))})};
 document.getElementById("q4s").oninput=function(){q=this.value.toLowerCase();draw()};draw()})();</script>
 <script>(function(){var t=document.getElementById("qtabs"),V={sep:document.getElementById("v-sep"),mar:document.getElementById("v-mar"),micro:document.getElementById("v-micro")};
@@ -437,9 +444,9 @@ var h=document.getElementById("mh"),b=document.getElementById("mb");
 document.getElementById("mcrit").innerHTML='<b>All six conditions met:</b>'+['Market cap ₹200–1,000 Cr','Sales growth YoY above 30%','P/E 5 to 150','ROE (TTM) above 20%','ROCE (TTM) above 20%','Result after 30 Sep 2026'].map(function(c){return'<span class="c">'+c+'</span>'}).join('');
 function kpis(){var m=function(i){return med(D.map(function(r){return r[i]}))};document.getElementById("mk").innerHTML=kpi(D.length?String(D.length):"–","Microcaps matching","all six conditions, Q2 FY27","hero")+(D.length?kpi("+"+fmt(m(2))+"%","Median sales growth","year on year")+kpi(fmt(m(3))+"%","Median ROE","trailing twelve months")+kpi(fmt(m(6),1)+"x","Median P/E","5 to 150 allowed"):"")}
 function draw(){var r=D.filter(function(x){return(x[0]+" "+x[1]).toLowerCase().indexOf(q)>-1});r.sort(function(a,c){var x=a[k],y=c[k];return(typeof x==="string"?x.localeCompare(y):x-y)*(asc?1:-1)});
-h.innerHTML=H.map(function(c){return'<th class="'+(c[1]===k?"on":"")+'" data-d="'+(asc?" ↑":" ↓")+'" data-i="'+c[1]+'">'+c[0]+"</th>"}).join("");
+h.innerHTML=H.map(function(c){return SH(c[0],c[1]===k?(asc?"asc":"desc"):"",'data-i="'+c[1]+'"')}).join("");
 b.innerHTML=r.map(function(x){return"<tr><td>"+esc(x[0])+'<span class="sym">'+esc(x[1])+'</span>'+(x[7]?'<span class="tag mute" title="Reports every six months">SME, half-yearly</span>':'')+'</td><td class="pos">+'+x[2].toFixed(0)+'%</td><td><span class="rb">'+x[3].toFixed(0)+'%<i><b style="width:'+Math.min(100,x[3]*1.5)+'%"></b></i></span></td><td><span class="rb">'+x[4].toFixed(0)+'%<i><b style="width:'+Math.min(100,x[4])+'%"></b></i></span></td><td>'+x[5].toLocaleString("en-IN")+"</td><td>"+x[6].toFixed(1)+"</td></tr>"}).join("")||'<tr><td colspan="6" style="text-align:center;color:var(--mute)">'+(D.length?"No company matches that search":"Loading the microcap list")+'</td></tr>'}
-h.onclick=function(e){var i=e.target.getAttribute("data-i");if(i===null)return;i=+i;if(k===i)asc=!asc;else{k=i;asc=(i===0)}draw()};
+h.onclick=function(e){var t=e.target.closest("th[data-i]");if(!t)return;var i=+t.getAttribute("data-i");if(k===i)asc=!asc;else{k=i;asc=true}draw()};
 document.getElementById("ms").oninput=function(){q=this.value.toLowerCase();draw()};
 function add(src,cb){vjs(src,cb)}
 window.__loadMicro=function(){if(loaded)return;loaded=true;
@@ -478,8 +485,8 @@ hist('c2',MCAP_B,D.map(d=>d.mcap));
 /* Table */
 const cols=[['name','Company'],['cmp','CMP ₹'],['mcap','Mkt cap ₹Cr'],['pe','P/E'],['roe','ROE TTM'],['roce','ROCE TTM'],['sales','Sales Qtr ₹Cr'],['salesVar','Sales YoY'],['np','NP Qtr ₹Cr'],['npVar','Profit YoY']];
 let sk='roce',sd=-1,view=[];
-function head(){$('th').innerHTML=cols.map(c=>`<th class="${c[0]===sk?'on':''}" data-d="${sd<0?' ↓':' ↑'}" onclick="sortBy('${c[0]}')">${c[1]}</th>`).join('')}
-function sortBy(k){sd=sk===k?-sd:(k==='name'?1:-1);sk=k;draw()}
+function head(){$('th').innerHTML=cols.map(c=>SH(c[1],c[0]===sk?(sd>0?'asc':'desc'):'',`onclick="sortBy('${c[0]}')"`)).join('')}
+function sortBy(k){sd=sk===k?-sd:1;sk=k;draw()}
 function draw(){
  const q=$('s').value.toLowerCase(),f=$('f').value;
  view=D.filter(d=>d.name.toLowerCase().includes(q)&&(f===''||(f==='profitdown'&&d.npVar<0)||(f==='roce50'&&d.roce>50)||(f==='mid'&&d.mcap>5000)||(f==='clean'&&d.npVar>0)));
@@ -496,14 +503,18 @@ draw();
 function livePanel(S,el,o){
  if(!el)return;
  if(!S){el.innerHTML=`<div class="card"><h2>${o.title}</h2><div class="sub">${o.pending}</div></div>`;return}
- const m=S.rows.filter(r=>r.status==='match').sort((a,b)=>b.roe-a.roe);
+ const m=S.rows.filter(r=>r.status==='match');
+ const LC=[['name','Company'],['mcap','Mkt cap ₹Cr'],['pe','P/E'],['roe','ROE TTM'],['roce','ROCE TTM'],['sales_growth','Sales YoY'],['ret1y','1Y return','Share price change over the last 12 months'],['latest_q','Quarter']];
+ const st=el._sort||(el._sort={k:'roe',asc:false});
+ const order=()=>m.sort((a,b)=>{const x=a[st.k],y=b[st.k];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return(typeof x==='string'?x.localeCompare(y):x-y)*(st.asc?1:-1)});
+ order();
  const cnt=k=>S.counts?(S.counts[k]||0):S.rows.filter(r=>r.status===k).length;
  const pend=S.done<S.total;
  if(o.chip)$('livechip').innerHTML=`Cloud scan updated <b>${esc(S.generated)}</b>`;
  const newSet=new Set(S.new||[]);
  el.innerHTML=`<div class="card"><div class="head"><div><h2>${o.title}</h2><div class="sub">${m.length} stocks pass ${o.what} on TTM figures. Scanned ${S.done} of ${S.total}${pend?' (scan running)':''}, updated ${esc(S.generated)}. New matches push to your phone through ntfy.</div></div>
  <div class="right"><span class="chip"><b>${m.length}</b> matching</span><span class="chip"><b>${cnt('incomplete')}</b> incomplete</span><span class="chip"><b>${cnt('no data')+cnt('error')}</b> no data</span></div></div>
- <div class="wrap" style="max-height:420px"><table style="min-width:860px"><thead><tr><th>Company</th><th>Mkt cap ₹Cr</th><th>P/E</th><th>ROE TTM</th><th>ROCE TTM</th><th>Sales YoY</th><th title="Share price change over the last 12 months">1Y return</th><th>Quarter</th></tr></thead><tbody>${m.map(r=>`<tr><td>${esc(r.name)}<span class="sym">${esc(r.sym)}</span>${newSet.has(r.sym)?'<span class="tag mute">new</span>':''}</td><td>${fmt(r.mcap)}</td><td>${fmt(r.pe,1)}</td><td><span class="rb">${fmt(r.roe)}%<i><b style="width:${Math.min(100,(r.roe||0)*2)}%"></b></i></span></td><td>${fmt(r.roce)}%</td><td class="${cls(r.sales_growth)}">${r.sales_growth!=null?pct(r.sales_growth):'<span class="tag warn">Screener</span>'}</td><td class="${cls(r.ret1y)}">${r.ret1y!=null?pct(r.ret1y)+(r.listed?`<small class="since">since ${esc(r.listed)} listing</small>`:''):'<span style="color:var(--mute)">–</span>'}</td><td>${esc(r.latest_q)}</td></tr>`).join('')||'<tr><td colspan="8" style="text-align:center;color:var(--mute)">No stock passes all six conditions yet. New matches appear here and on your phone.</td></tr>'}</tbody></table></div>
+ <div class="wrap" style="max-height:420px"><table style="min-width:860px"><thead><tr></tr></thead><tbody>${m.map(r=>`<tr><td>${esc(r.name)}<span class="sym">${esc(r.sym)}</span>${newSet.has(r.sym)?'<span class="tag mute">new</span>':''}</td><td>${fmt(r.mcap)}</td><td>${fmt(r.pe,1)}</td><td><span class="rb">${fmt(r.roe)}%<i><b style="width:${Math.min(100,(r.roe||0)*2)}%"></b></i></span></td><td>${fmt(r.roce)}%</td><td class="${cls(r.sales_growth)}">${r.sales_growth!=null?pct(r.sales_growth):'<span class="tag warn">Screener</span>'}</td><td class="${cls(r.ret1y)}">${r.ret1y!=null?pct(r.ret1y)+(r.listed?`<small class="since">since ${esc(r.listed)} listing</small>`:''):'<span style="color:var(--mute)">–</span>'}</td><td>${esc(r.latest_q)}</td></tr>`).join('')||'<tr><td colspan="8" style="text-align:center;color:var(--mute)">No stock passes all six conditions yet. New matches appear here and on your phone.</td></tr>'}</tbody></table></div>
  <div class="mlist"></div><button type="button" class="more"></button></div>`;
  const ml=el.querySelector(".mlist"),mb=el.querySelector(".more");
  let shown=20;
@@ -511,6 +522,11 @@ function livePanel(S,el,o){
  const card=(r,i)=>`<div class="mi"><span class="rk">${String(i+1).padStart(2,'0')}</span><div class="nm"><b>${esc(tc(r.name))}</b><small>${esc(r.sym)}${newSet.has(r.sym)?'<span class="tag mute">new</span>':''}</small></div><div class="roe"><b>${fmt(r.roe)}%</b><small>ROE</small></div><dl class="meta"><div><dt>ROCE</dt><dd>${fmt(r.roce)}%</dd></div><div><dt>Sales YoY</dt><dd class="${cls(r.sales_growth)}">${r.sales_growth!=null?pct(r.sales_growth):'n/a'}</dd></div><div><dt>${r.listed?'Return':'1Y return'}</dt><dd class="${cls(r.ret1y)}">${r.ret1y!=null?pct(r.ret1y)+(r.listed?`<small class="since">since ${esc(r.listed)} listing</small>`:''):'–'}</dd></div><div><dt>P/E</dt><dd>${fmt(r.pe,1)}</dd></div><div><dt>Mcap ₹Cr</dt><dd>${fmt(r.mcap)}</dd></div></dl></div>`;
  const paint=()=>{ml.innerHTML=m.slice(0,shown).map((r,i)=>card(r,i)).join('')||'<div style="color:var(--mute);padding:10px 0">No stock passes all six conditions yet.</div>';const b=mb;b.hidden=shown>=m.length;b.textContent=`Show all ${m.length}`};
  mb.onclick=()=>{shown=m.length;paint()};paint();
+ const tb=el.querySelector('tbody'),tr=el.querySelector('thead tr');
+ const rowHTML=new Map();[...tb.children].forEach((x,i)=>{if(m[i])rowHTML.set(m[i],x.outerHTML)});
+ const headL=()=>{tr.innerHTML=LC.map(c=>SH(c[1],c[0]===st.k?(st.asc?'asc':'desc'):'',`data-k="${c[0]}"`,c[2]||'')).join('')};
+ headL();
+ tr.onclick=e=>{const t=e.target.closest('th[data-k]');if(!t)return;const k=t.dataset.k;if(st.k===k)st.asc=!st.asc;else{st.k=k;st.asc=true}order();if(m.length)tb.innerHTML=m.map(r=>rowHTML.get(r)).join('');headL();paint()};
 }
 livePanel(window.SCAN,$('scan'),{title:'Live alerts',what:'all six conditions',chip:true,pending:'Waiting for the first cloud scan.'});
 window.livePanel=livePanel;
