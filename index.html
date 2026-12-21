@@ -183,7 +183,7 @@ tbody tr:hover td{background:var(--paper-2)}
 .since{display:block;font:400 var(--t-xs)/1.2 var(--font-body);color:var(--mute);margin-top:2px;white-space:nowrap}
 
 @media (max-width:1000px){.grid3,.grid2{grid-template-columns:minmax(0,1fr)}}
-.swipe,.mlist,.more{display:none}
+.swipe,.mlist,.more,.msort{display:none}
 @media (max-width:640px){
   .page{padding:0 calc(16px + env(safe-area-inset-left)) calc(40px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-right))}
   .mast{padding:calc(20px + env(safe-area-inset-top)) 0 var(--s3);gap:var(--s3)}
@@ -216,6 +216,11 @@ tbody tr:hover td{background:var(--paper-2)}
   .card h2{font-size:var(--t-lg)}
   /* live alerts as a ruled list */
   .live .wrap{display:none}.mlist{display:block}
+  .msort{display:flex;gap:var(--s2);overflow-x:auto;scrollbar-width:none;margin:0 calc(-1 * var(--s4)) var(--s3);padding:2px var(--s4)}
+  .msort::-webkit-scrollbar{display:none}
+  .msort button{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 var(--s3);border:var(--hair) solid var(--rule);border-radius:var(--radius);background:var(--sheet);color:var(--mute);font:500 var(--t-sm)/1 var(--font-display);cursor:pointer;white-space:nowrap}
+  .msort button[aria-pressed=true]{border-color:var(--ink);color:var(--ink)}
+  .msort button:active{background:var(--paper-2)}
   .mlist .mi{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:start;gap:0 var(--s3);padding:var(--s3) 0;border-top:var(--hair) solid var(--rule)}
   .mlist .mi:first-child{border-top:var(--bar) solid var(--rule-2)}
   .mlist .rk{font:500 var(--t-xs)/20px var(--font-num);color:var(--mute)}
@@ -515,7 +520,7 @@ function livePanel(S,el,o){
  el.innerHTML=`<div class="card"><div class="head"><div><h2>${o.title}</h2><div class="sub">${m.length} stocks pass ${o.what} on TTM figures. Scanned ${S.done} of ${S.total}${pend?' (scan running)':''}, updated ${esc(S.generated)}. New matches push to your phone through ntfy.</div></div>
  <div class="right"><span class="chip"><b>${m.length}</b> matching</span><span class="chip"><b>${cnt('incomplete')}</b> incomplete</span><span class="chip"><b>${cnt('no data')+cnt('error')}</b> no data</span></div></div>
  <div class="wrap" style="max-height:420px"><table style="min-width:860px"><thead><tr></tr></thead><tbody>${m.map(r=>`<tr><td>${esc(r.name)}<span class="sym">${esc(r.sym)}</span>${newSet.has(r.sym)?'<span class="tag mute">new</span>':''}</td><td>${fmt(r.mcap)}</td><td>${fmt(r.pe,1)}</td><td><span class="rb">${fmt(r.roe)}%<i><b style="width:${Math.min(100,(r.roe||0)*2)}%"></b></i></span></td><td>${fmt(r.roce)}%</td><td class="${cls(r.sales_growth)}">${r.sales_growth!=null?pct(r.sales_growth):'<span class="tag warn">Screener</span>'}</td><td class="${cls(r.ret1y)}">${r.ret1y!=null?pct(r.ret1y)+(r.listed?`<small class="since">since ${esc(r.listed)} listing</small>`:''):'<span style="color:var(--mute)">–</span>'}</td><td>${esc(r.latest_q)}</td></tr>`).join('')||'<tr><td colspan="8" style="text-align:center;color:var(--mute)">No stock passes all six conditions yet. New matches appear here and on your phone.</td></tr>'}</tbody></table></div>
- <div class="mlist"></div><button type="button" class="more"></button></div>`;
+ <div class="msort" role="group" aria-label="Sort the cards"></div><div class="mlist"></div><button type="button" class="more"></button></div>`;
  const ml=el.querySelector(".mlist"),mb=el.querySelector(".more");
  let shown=20;
  const tc=n=>n===n.toUpperCase()?n.toLowerCase().replace(/(^|[\s(.&-])([a-z])/g,(a,b,c)=>b+c.toUpperCase()):n;
@@ -526,7 +531,12 @@ function livePanel(S,el,o){
  const rowHTML=new Map();[...tb.children].forEach((x,i)=>{if(m[i])rowHTML.set(m[i],x.outerHTML)});
  const headL=()=>{tr.innerHTML=LC.map(c=>SH(c[1],c[0]===st.k?(st.asc?'asc':'desc'):'',`data-k="${c[0]}"`,c[2]||'')).join('')};
  headL();
- tr.onclick=e=>{const t=e.target.closest('th[data-k]');if(!t)return;const k=t.dataset.k;if(st.k===k)st.asc=!st.asc;else{st.k=k;st.asc=true}order();if(m.length)tb.innerHTML=m.map(r=>rowHTML.get(r)).join('');headL();paint()};
+ const ms=el.querySelector('.msort');
+ const chips=()=>{ms.innerHTML=LC.filter(c=>c[0]!=='latest_q').map(c=>{const on=c[0]===st.k,d=on?(st.asc?'asc':'desc'):'';return `<button type="button" data-k="${c[0]}" aria-pressed="${on}" aria-label="Sort by ${c[1]}${on?(st.asc?', low to high':', high to low'):''}">${c[0]==='name'?'Name':c[1].replace(' ₹Cr','').replace(' TTM','')}${SI(d)}</button>`}).join('')};
+ const sortBy=k=>{if(st.k===k)st.asc=!st.asc;else{st.k=k;st.asc=true}order();if(m.length)tb.innerHTML=m.map(r=>rowHTML.get(r)).join('');headL();chips();paint()};
+ chips();
+ tr.onclick=e=>{const t=e.target.closest('th[data-k]');if(t)sortBy(t.dataset.k)};
+ ms.onclick=e=>{const b=e.target.closest('button[data-k]');if(b)sortBy(b.dataset.k)};
 }
 livePanel(window.SCAN,$('scan'),{title:'Live alerts',what:'all six conditions',chip:true,pending:'Waiting for the first cloud scan.'});
 window.livePanel=livePanel;
