@@ -361,23 +361,20 @@ def _history(sym, **kw):
 
 def _holding_from(r, period=None):
     """{'fii', 'dii', 'as_of'} for `period` ('Mar 2026'), or the latest quarter, from a shareholding answer."""
-    t = None
-    for x in (r.get("data") if isinstance(r, dict) else None) or []:
-        if isinstance(x, dict) and x.get("period_type") == "quarterly":
-            t = x; break
-    if t is None:
-        lst = (r.get("data") if isinstance(r, dict) else None) or []
-        t = lst[0] if lst and isinstance(lst[0], dict) else None
-    if not t or not t.get("periods"):
+    x = r
+    while isinstance(x, dict) and "periods" not in x and "data" in x:
+        x = x["data"]                              # API: {"data": {"data": [ {period_type, periods, data} ]}}
+    pats = [p for p in (x if isinstance(x, list) else [x]) if isinstance(p, dict) and p.get("periods")]
+    t = next((p for p in pats if p.get("period_type") == "quarterly"), pats[0] if pats else None)
+    if not t:
         return None
     d = t.get("data") or {}
-    per = period if period else t["periods"][-1]
-    if per not in t["periods"]:
+    F, D = d.get("FIIs") or {}, d.get("DIIs") or {}
+    known = [p for p in set(F) | set(D) if _end(p) and (_n(F.get(p)) is not None or _n(D.get(p)) is not None)]
+    per = period or max(known, key=_end, default=None)
+    if per not in known:
         return None
-    fii, dii = (d.get("FIIs") or {}).get(per), (d.get("DIIs") or {}).get(per)
-    if fii is None and dii is None:
-        return None
-    return {"fii": _n(fii), "dii": _n(dii), "as_of": per}
+    return {"fii": _n(F.get(per)), "dii": _n(D.get(per)), "as_of": per}
 
 
 def holding(sym, period=None):

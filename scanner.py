@@ -458,7 +458,7 @@ def main():
 
     # Seventh condition: FIIs or DIIs (either alone) hold at least inst_min % in the latest quarter.
     # Checked only for stocks that pass the other six; answers are cached for a week.
-    inst = {"checked": 0, "failed": 0, "no data": 0, "waiting": 0}
+    inst = {"checked": 0, "failed": 0, "no data": 0, "waiting": 0, "errors": 0}
     if use_tt:
         table = tt.inst_map()      # FII/DII of every stock in range, for the snapshot lists on the page
         if U is UNIVERSES["main"] and table:
@@ -484,7 +484,7 @@ def main():
                 r.update({k: old.get(k) for k in ("fii", "dii", "sh_q")})
             continue
         except Exception:
-            h = None
+            h = None; inst["errors"] += 1
         inst["checked"] += 1
         r["checks"] = {**(r.get("checks") or {}), "inst": tt.inst_ok(h, U["rules"]["inst_min"])}
         if h:
@@ -494,7 +494,7 @@ def main():
         elif not r["checks"]["inst"]:
             r["status"] = "no match"; inst["failed"] += 1
     print(f"FII/DII check: {inst['checked']} checked, {inst['failed']} below {U['rules']['inst_min']}%, "
-          f"{inst['no data']} without shareholding data, {inst['waiting']} waiting", flush=True)
+          f"{inst['no data']} without shareholding data, {inst['waiting']} waiting, {inst['errors']} errors", flush=True)
 
     if use_tt or tt_used:
         tt.save_cache()
