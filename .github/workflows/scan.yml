@@ -71,10 +71,11 @@ jobs:
         run: |
           git config user.name "scanner"
           git config user.email "scanner@users.noreply.github.com"
-          git rm --cached -q --ignore-unmatch data.js data_micro.js state.json state_micro.json
+          git rm --cached -q --ignore-unmatch data.js data_micro.js inst.js state.json state_micro.json
           git add -f data.js.enc
           git add -f data_micro.js.enc 2>/dev/null || true
           git add -f q4micro.js.enc 2>/dev/null || true
+          git add -f inst.js.enc 2>/dev/null || true
           git diff --cached --quiet || git commit -m "Update scan"
           git pull --rebase origin main
           git push
