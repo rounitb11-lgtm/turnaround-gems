@@ -14,12 +14,14 @@ from datetime import date, datetime
 BASE = os.environ.get("TAPETIDE_BASE", "https://api.tapetide.com/v1")
 TOKEN = os.environ.get("TAPETIDE_TOKEN", "").strip()
 RUN_BUDGET = int(os.environ.get("TAPETIDE_RUN_BUDGET", "700"))
+HOLD_BUDGET = int(os.environ.get("TAPETIDE_HOLD_BUDGET", "400"))   # shareholding calls, counted apart
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE_PATH = os.path.join(HERE, "tt_cache.json")
 MAP_PATH = os.path.join(HERE, "tt_symbols.json")   # our symbol -> Tapetide symbol, where they differ
 MONTHS = {m: i for i, m in enumerate(calendar.month_abbr) if m}
 
 calls = 0
+hold_calls = 0
 remaining = None   # X-RateLimit-Remaining from the last answer
 _cache = None
 _map = None
@@ -58,11 +60,14 @@ class Budget(Exception):
     pass
 
 
-def get(path, **params):
-    """One API call. Returns parsed JSON, None for 'not found'; raises Budget when this run's cap is hit."""
-    global calls, remaining
-    if calls >= RUN_BUDGET:
+def get(path, _hold=False, **params):
+    """One API call. Returns parsed JSON, None for 'not found'; raises Budget when this run's cap is hit.
+    _hold=True: a shareholding call, counted against HOLD_BUDGET instead of RUN_BUDGET."""
+    global calls, remaining, hold_calls
+    if (hold_calls >= HOLD_BUDGET) if _hold else (calls >= RUN_BUDGET):
         raise Budget()
+    if _hold:
+        hold_calls += 1; calls -= 1          # calls is bumped below; keep it for results only
     url = BASE + path + ("?" + urllib.parse.urlencode(params) if params else "")
     for attempt in range(4):
         calls += 1
@@ -352,6 +357,86 @@ def _history(sym, **kw):
         return [], None
     first = ((r.get("meta") or {}).get("coverage") or {}).get("first_stored_date")
     return _bars(r), first
+
+
+def _holding_from(r, period=None):
+    """{'fii', 'dii', 'as_of'} for `period` ('Mar 2026'), or the latest quarter, from a shareholding answer."""
+    t = None
+    for x in (r.get("data") if isinstance(r, dict) else None) or []:
+        if isinstance(x, dict) and x.get("period_type") == "quarterly":
+            t = x; break
+    if t is None:
+        lst = (r.get("data") if isinstance(r, dict) else None) or []
+        t = lst[0] if lst and isinstance(lst[0], dict) else None
+    if not t or not t.get("periods"):
+        return None
+    d = t.get("data") or {}
+    per = period if period else t["periods"][-1]
+    if per not in t["periods"]:
+        return None
+    fii, dii = (d.get("FIIs") or {}).get(per), (d.get("DIIs") or {}).get(per)
+    if fii is None and dii is None:
+        return None
+    return {"fii": _n(fii), "dii": _n(dii), "as_of": per}
+
+
+def holding(sym, period=None):
+    """FII and DII holding (% of shares) for sym, latest quarter or `period`. Refreshed weekly;
+    a failed refresh falls back to the last answer. None when Tapetide has no shareholding."""
+    if not period:
+        m = (cache().get("_meta") or {}).get("inst") or {}
+        if tt_symbol(sym) in m:
+            f, d = m[tt_symbol(sym)][:2]
+            return {"fii": f, "dii": d, "as_of": "latest"}
+    c = cache().setdefault(sym, {})
+    key = "sh_" + period.replace(" ", "") if period else "sh"
+    if key in c and _fresh(c, key, 24 * 7 if not period else 24 * 365):
+        return c[key]
+    r = get("/stocks/" + urllib.parse.quote(tt_symbol(sym)) + "/shareholding", _hold=True)
+    h = _holding_from(r, period) if r else None
+    if h is None and r is None and c.get(key):
+        return c[key]                              # call failed: keep the last answer
+    c[key], c[key + "_at"] = h, time.time()
+    return h
+
+
+INST_SCREEN = ("Market Capitalization > 100 AND Market Capitalization < 30000 AND "
+               "FII holding >= 0 AND DII holding >= 0")
+
+
+def inst_map():
+    """{symbol: [fii, dii]} for every listed stock of Rs 100-30,000 Cr, latest shareholding filing,
+    from the screen endpoint (50 stocks a call, about 50 calls). Refreshed once a day."""
+    meta = cache().setdefault("_meta", {})
+    if meta.get("inst") and _fresh(meta, "inst", 20):
+        return meta["inst"]
+    out, cur = {}, None
+    try:
+        for _ in range(120):
+            kw = {"query": INST_SCREEN, "limit": 50}
+            if cur:
+                kw["cursor"] = cur
+            r = get("/screens/fundamental", _hold=True, **kw)
+            if not isinstance(r, dict):
+                break
+            for x in r.get("data") or []:
+                rv = (x or {}).get("ratio_values") or {}
+                f, d = _n(rv.get("FII holding")), _n(rv.get("DII holding"))
+                if x.get("symbol") and (f is not None or d is not None):
+                    out[x["symbol"]] = [f, d, x.get("name") or ""]
+            cur = (r.get("meta") or {}).get("next_cursor")
+            if not cur:
+                break
+    except Budget:
+        pass
+    if len(out) > len(meta.get("inst") or {}) * 0.8:     # keep the old table if this one came back short
+        meta["inst"], meta["inst_at"] = out, time.time()
+    return meta.get("inst") or {}
+
+
+def inst_ok(h, minimum=1.0):
+    """At least `minimum` % held by FIIs, or by DIIs (each on its own)."""
+    return bool(h) and ((h.get("fii") or 0) >= minimum or (h.get("dii") or 0) >= minimum)
 
 
 def add_return(row):

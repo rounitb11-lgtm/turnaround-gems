@@ -27,6 +27,7 @@ RULES = {
     "roe_min": 10,                        # TTM net profit / equity, %
     "roce_min": 10,                       # TTM EBIT / (equity + debt), %
     "result_after": "2026-09-30",         # latest quarter must end on/after this
+    "inst_min": 1,                        # FIIs or DIIs (either one alone) hold at least this %, latest quarter
 }
 # Microcaps (incl. small caps and SME stocks) are judged on tighter quality rules.
 MICRO_RULES = {**RULES, "mcap_min": 200, "mcap_max": 1000, "sales_growth_min": 30, "roe_min": 20, "roce_min": 20}
@@ -263,13 +264,14 @@ def alert_text(rows_by_sym, new):
         r = rows_by_sym[sym]
         g = f"{r['sales_growth']:+.0f}%" if r.get("sales_growth") is not None else "n/a"
         lines.append(f"\n{r.get('name', sym)} ({sym})\nMcap Rs {r['mcap']:,.0f} Cr | P/E {r['pe']:.1f}\nROE {r['roe']:.0f}% | ROCE {r['roce']:.0f}% | Sales YoY {g}"
-                     + (f" | 1Y return {r['ret1y']:+.0f}%" if r.get('ret1y') is not None else ""))
+                     + (f" | 1Y return {r['ret1y']:+.0f}%" if r.get('ret1y') is not None else "")
+                     + (f"\nFII {r['fii'] or 0:.1f}% | DII {r['dii'] or 0:.1f}%" if r.get('sh_q') else ""))
     if len(new) > 10:
         lines.append(f"\n...and {len(new) - 10} more")
     return "\n".join(lines)
 
 
-SLIM = ("sym", "name", "mcap", "pe", "roe", "roce", "sales_growth", "ret1y", "listed", "latest_q", "status", "src")
+SLIM = ("sym", "name", "mcap", "pe", "roe", "roce", "sales_growth", "ret1y", "listed", "latest_q", "status", "src", "fii", "dii", "sh_q")
 
 
 def quarter_target(today):
@@ -309,7 +311,7 @@ def seal_file(path):
         json.dump({"k": b(wk), "iv": b(iv), "c": b(AESGCM(k).encrypt(iv, open(path, "rb").read(), None))}, f)
 
 
-FAIL_LABEL = {"mcap": "market cap", "sales_growth": "sales growth", "pe": "P/E", "roe": "ROE", "roce": "ROCE", "fresh": "quarter date"}
+FAIL_LABEL = {"mcap": "market cap", "sales_growth": "sales growth", "pe": "P/E", "roe": "ROE", "roce": "ROCE", "fresh": "quarter date", "inst": "FII/DII holding"}
 
 
 def result_alert(events):
@@ -453,6 +455,46 @@ def main():
         if i % 20 == 0 or i == len(syms):
             print(f"{i}/{len(syms)}  matches so far: {sum(r.get('status') == 'match' for r in rows)}", flush=True)
         time.sleep(a.delay)
+
+    # Seventh condition: FIIs or DIIs (either alone) hold at least inst_min % in the latest quarter.
+    # Checked only for stocks that pass the other six; answers are cached for a week.
+    inst = {"checked": 0, "failed": 0, "no data": 0, "waiting": 0}
+    if use_tt:
+        table = tt.inst_map()      # FII/DII of every stock in range, for the snapshot lists on the page
+        if U is UNIVERSES["main"] and table:
+            with open(os.path.join(D, "inst.js"), "w") as f:
+                f.write("window.INST=" + json.dumps({"generated": datetime.now().strftime("%d %b %Y"), "min": RULES["inst_min"],
+                                                     "h": table}, separators=(",", ":")) + ";\n")
+            seal_file(os.path.join(D, "inst.js"))
+        print(f"FII/DII table: {len(table)} stocks", flush=True)
+    for r in rows:
+        if r.get("status") != "match":
+            continue
+        if not use_tt:
+            r["status"], r["missing"] = "incomplete", ["inst"]; inst["waiting"] += 1
+            continue
+        try:
+            h = tt.holding(r["sym"])
+        except tt.Budget:
+            inst["waiting"] += 1
+            if state["status"].get(r["sym"]) != "match":
+                r["status"], r["missing"] = "incomplete", ["inst"]
+            else:                                  # keep last run's verdict until there is budget
+                old = state["rows"].get(r["sym"]) or {}
+                r.update({k: old.get(k) for k in ("fii", "dii", "sh_q")})
+            continue
+        except Exception:
+            h = None
+        inst["checked"] += 1
+        r["checks"] = {**(r.get("checks") or {}), "inst": tt.inst_ok(h, U["rules"]["inst_min"])}
+        if h:
+            r["fii"], r["dii"], r["sh_q"] = h.get("fii"), h.get("dii"), h.get("as_of")
+        if h is None:
+            r["status"], r["missing"] = "incomplete", ["inst"]; inst["no data"] += 1
+        elif not r["checks"]["inst"]:
+            r["status"] = "no match"; inst["failed"] += 1
+    print(f"FII/DII check: {inst['checked']} checked, {inst['failed']} below {U['rules']['inst_min']}%, "
+          f"{inst['no data']} without shareholding data, {inst['waiting']} waiting", flush=True)
 
     if use_tt or tt_used:
         tt.save_cache()

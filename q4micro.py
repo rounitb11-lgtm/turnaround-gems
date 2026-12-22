@@ -7,6 +7,7 @@ Figures as they stood when Q4 FY26 results were out:
     companies that report half-yearly)
   - ROE / ROCE: TTM to Mar 2026 (FY26), on the Mar 2026 balance sheet
   - market cap and P/E: share price on 29 May 2026 (the results deadline) x today's share count
+  - FIIs or DIIs (either alone) held at least 1% in the Mar 2026 shareholding filing
 Each match is sent to the phone (ntfy). Logs print counts only (public repository).
 Answers are kept in tt_cache.json, so a run cut short by the daily limit picks up where it stopped.
 """
@@ -14,7 +15,7 @@ import json, os, time
 from datetime import date
 import tapetide as tt
 
-RULES = dict(mcap_min=200, mcap_max=1000, growth=30, roe=20, roce=20, pe_min=5, pe_max=150)
+RULES = dict(mcap_min=200, mcap_max=1000, growth=30, roe=20, roce=20, pe_min=5, pe_max=150, inst=1)
 Q_END, Q_PREV = date(2026, 3, 31), date(2025, 3, 31)
 PRICE_DAY = "2026-05-29"
 
@@ -151,7 +152,12 @@ def check(sym, c):
         spans = ((r or {}).get("data") or {}).get("exchanges") or []
         live = [s for s in spans if (s.get("from") or "") <= PRICE_DAY <= (s.get("to") or "9999")] or spans
         c["board"] = ("SME" if any(s.get("segment") == "sme" for s in live) else "Main board") if live else None
-    return {"sym": sym, "name": qt.get("name") or sym, "board": c["board"] or "", "mcap": mcap, "pe": pe,
+    h = tt.holding(sym, "Mar 2026")
+    if h is None:
+        return None, "no Mar 2026 shareholding"
+    if not tt.inst_ok(h, RULES["inst"]):
+        return None, "FII/DII below 1%"
+    return {"fii": h.get("fii"), "dii": h.get("dii"), "sym": sym, "name": qt.get("name") or sym, "board": c["board"] or "", "mcap": mcap, "pe": pe,
             "growth": growth, "roe": roe, "roce": roce, "sales": cur, "np_ttm": np_}, None
 
 
@@ -159,7 +165,8 @@ def alert(m):
     tag = f" · {m['board']}" if m["board"] else ""
     return (f"Q4 FY26 microcap test: {m['name']} ({m['sym']}){tag}\n"
             f"Sales YoY +{m['growth']:.0f}% (Mar 2026 vs Mar 2025) · ROE {m['roe']:.0f}% · ROCE {m['roce']:.0f}%\n"
-            f"Mcap ₹{m['mcap']:,.0f} Cr · P/E {m['pe']:.1f} (price 29 May 2026)")
+            f"Mcap ₹{m['mcap']:,.0f} Cr · P/E {m['pe']:.1f} (price 29 May 2026)\n"
+            f"FII {m.get('fii') or 0:.1f}% · DII {m.get('dii') or 0:.1f}% (Mar 2026)")
 
 
 SCREEN = ("Market Capitalization > 100 AND Market Capitalization < 2000 AND "
