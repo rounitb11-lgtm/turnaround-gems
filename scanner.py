@@ -2,8 +2,10 @@
 """Turnaround GEMS scanner.
 
 Pulls quarterly results from Yahoo Finance (free, no key) for every symbol in
-candidates.txt, computes ROE and ROCE from TTM profit, tests the six conditions
+candidates.txt, computes ROE and ROCE from TTM profit, tests the conditions
 and writes data.js (read by index.html) and state.json.
+
+If Yahoo's prices fail, nse.py supplies NSE closing prices instead.
 
 Usage:
   .venv/bin/python scanner.py                  scan everything
@@ -16,6 +18,7 @@ from datetime import datetime, timedelta
 warnings.filterwarnings("ignore")
 import yfinance as yf
 import tapetide as tt
+import nse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -113,7 +116,7 @@ def one_year_return(t, info):
     return None
 
 
-def scan_one(sym):
+def scan_one(sym, tries=3):
     t = yf.Ticker(ticker_for(sym))
     q = t.quarterly_income_stmt
     b = t.quarterly_balance_sheet
@@ -166,14 +169,15 @@ def scan_one(sym):
     debt = debt or 0
 
     info = {}
-    for attempt in range(3):
+    for attempt in range(tries):
         try:
             info = t.info or {}
         except Exception:
             info = {}
         if info.get("marketCap"):
             break
-        time.sleep(1.5 * (attempt + 1))
+        if attempt < tries - 1:
+            time.sleep(1.5 * (attempt + 1))
     price, mcap = num(info.get("currentPrice")), num(info.get("marketCap"))
     ret1y = one_year_return(t, info)
 
@@ -358,6 +362,8 @@ def main():
         q4micro.run(a.dir, ntfy, seal_file)
         return
     if a.mode == "probe":
+        ok = nse.price("RELIANCE", ("INFY", "TCS"))
+        print("NSE price backup:", f"reachable, prices dated {ok[1]}" if ok else "NOT reachable from here", flush=True)
         if not tt.enabled():
             print("probe: TAPETIDE_TOKEN is not set"); return
         if a.universe == "main":
@@ -373,6 +379,7 @@ def main():
     first_run = not os.path.exists(state_path)
     had_seen = "seen" in state
     state.setdefault("seen", {}); state.setdefault("status", {}); state.setdefault("rows", {}); state.setdefault("src", {})
+    base = state.setdefault("base", {})     # last good Yahoo figures per stock, for the NSE price backup
     use_tt = tt.enabled()
     today = datetime.strptime(a.today, "%Y-%m-%d").date() if a.today else datetime.utcnow().date()
     target = quarter_target(today)
@@ -424,6 +431,9 @@ def main():
                 pass
         return r
 
+    # If Yahoo fails for many stocks in a row it is probably down: stop retrying each stock (the waits
+    # alone would outlast the job) and only test it again every 25th stock, until it answers.
+    y_fails, nse_used = 0, 0
     rows, tt_used, tt_budget = [], 0, 0
     for i, s in enumerate(syms, 1):
         r = None
@@ -432,14 +442,35 @@ def main():
         if r is None or r == "budget":
             budget_hit = r == "budget"
             r = None
-            for attempt in range(3):
+            down = y_fails >= 8
+            tries = 1 if down else 3
+            for attempt in range(tries):
+                if down and i % 25:
+                    r = {"sym": s, "status": "error", "error": "Yahoo not answering"}
+                    break
                 try:
-                    r = scan_one(s)
+                    r = scan_one(s, tries)
                     break
                 except Exception as e:
-                    if attempt == 2:
+                    if attempt == tries - 1:
                         r = {"sym": s, "status": "error", "error": str(e)[:120]}
-                    time.sleep(2 + attempt * 3)
+                    else:
+                        time.sleep(2 + attempt * 3)
+            if r.get("mcap"):
+                y_fails = 0
+                b = nse.base_of(r, today)
+                if b:
+                    base[s] = b
+            elif s in base:                 # Yahoo had this stock before, so this is a failure, not a gap
+                y_fails += 1
+                ahead = [x for x in syms[i:] if x in base]
+                if r.get("status") in ("no data", "error"):
+                    r2 = nse.row_from(s, base[s], ahead, today)
+                    if r2:
+                        r = evaluate(r2)
+                elif nse.reprice(r, base[s], ahead, today):
+                    r = evaluate(r)
+                nse_used += r.get("px_src") == "nse"
             if use_tt and not budget_hit and r.get("status") in ("no data", "incomplete", "error") and state["src"].get(s) != "tt":
                 r2 = tt_row(s)
                 if isinstance(r2, dict):
@@ -496,6 +527,7 @@ def main():
     print(f"FII/DII check: {inst['checked']} checked, {inst['failed']} below {U['rules']['inst_min']}%, "
           f"{inst['no data']} without shareholding data, {inst['waiting']} waiting, {inst['errors']} errors", flush=True)
 
+    print(f"NSE price backup: {nse_used} stocks, {nse.calls} calls", flush=True)
     if use_tt or tt_used:
         tt.save_cache()
         print(f"tapetide: {tt_used} stocks from Tapetide, {tt.calls} calls this run, {tt_budget} waiting for the next run", flush=True)
