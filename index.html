@@ -221,6 +221,15 @@ tbody tr:hover td{background:var(--paper-2)}
 .cols b{font:600 var(--t-sm)/1.5 var(--font-num);color:var(--ink)}.cols i{display:block;width:100%}
 .cols .up i{background:var(--good);opacity:.72}.cols .dn i{background:var(--bad);opacity:.72}
 .clab{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--s1);margin-top:6px;color:var(--mute);font:500 var(--t-xs)/1.25 var(--font-num);text-align:center}
+.cols .ne i{background:var(--accent);opacity:.85}
+.q3g{align-items:start}#q3crit .c{white-space:normal}#v-dec .live td:first-child .tag{margin-left:5px;padding:3px 5px}#v-dec .live th,#v-dec .live td{padding-left:8px;padding-right:8px}
+.nx{margin:0;padding:0;list-style:none}
+.nx>li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:var(--s4);padding:var(--s3) 0;border-top:var(--hair) solid var(--rule)}
+.nx time{font:600 var(--t-sm)/1.4 var(--font-display);color:var(--ink)}.nx time small{display:block;font:var(--t-xs)/1.4 var(--font-num);color:var(--mute)}
+.nx p{margin:0;font-size:var(--t-sm);line-height:1.6;color:var(--ink-2)}
+.nx a{color:var(--ink);text-decoration:none;border-bottom:var(--hair) solid var(--rule)}.nx a:hover{border-bottom-color:var(--accent)}
+.nx a.q{color:var(--accent);font-weight:500;border-bottom-color:var(--accent)}
+.nx a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .say{margin:var(--s3) 0 0;font-size:var(--t-md);color:var(--ink-2);text-wrap:pretty}.say b{font-weight:500;color:var(--ink)}
 
 /* Stock names open a profile */
@@ -387,7 +396,17 @@ document.addEventListener("click",function(e){if(!box.contains(e.target))tog(fal
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&box.classList.contains("open")){tog(false);btn.focus()}});
 render();bar();matchMedia("(prefers-color-scheme:dark)").addEventListener("change",bar)})();</script>
 
-<div class="qtabs" id="qtabs" role="tablist"><button type="button" role="tab" data-v="sep" aria-selected="true"><b>Q2 FY27</b><span>Jul to Sep 2026</span></button><button type="button" role="tab" data-v="mar" aria-selected="false"><b>Q4 FY26</b><span>Jan to Mar 2026</span></button><button type="button" role="tab" data-v="micro" aria-selected="false"><b>Microcaps</b><span>₹200 to 1,000 Cr</span></button></div>
+<div class="qtabs" id="qtabs" role="tablist"><button type="button" role="tab" data-v="dec" aria-selected="false"><b>Q3 FY27</b><span>Oct to Dec 2026</span></button><button type="button" role="tab" data-v="sep" aria-selected="true"><b>Q2 FY27</b><span>Jul to Sep 2026</span></button><button type="button" role="tab" data-v="mar" aria-selected="false"><b>Q4 FY26</b><span>Jan to Mar 2026</span></button><button type="button" role="tab" data-v="micro" aria-selected="false"><b>Microcaps</b><span>Q2 FY27, ₹200 to 1,000 Cr</span></button></div>
+
+<!-- ============ Q3 FY27 (December quarter), filled by q3.py as companies report ============ -->
+<div id="v-dec" hidden>
+<div class="kpis" id="q3k"></div>
+<div class="crit" id="q3crit"></div>
+<div id="q3main" class="live"></div>
+<div id="q3micro" class="live"></div>
+<div class="card" id="q3look" hidden></div>
+<div class="grid2 q3g"><div class="card" id="q3next"></div><div class="card" id="q3days"></div></div>
+</div>
 
 <!-- ============ Q2 FY27 (September quarter) ============ -->
 <div id="v-sep">
@@ -443,6 +462,7 @@ const num=s=>s===''||s==null?NaN:parseFloat(String(s).replace(/[,%]/g,''));
 const fmt=(n,d=0)=>n==null||isNaN(n)?'–':n.toLocaleString('en-IN',{maximumFractionDigits:d});
 const pct=n=>{if(n==null||isNaN(n))return'–';const r=Math.round(n)||0;return(r>0?'+':'')+fmt(r)+'%'};
 const cls=n=>Math.round(n)>0?'pos':Math.round(n)<0?'neg':'';
+const day=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(d||'');return m?+m[3]+' '+'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[m[2]-1]:'–'};
 const qtr=d=>{const m=/^(\d{4})-(\d\d)/.exec(d||'');return m?'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[m[2]-1]+' '+m[1]:esc(d||'–')};
 const med=a=>{a=a.filter(x=>x!=null&&!isNaN(x)).sort((x,y)=>x-y);return a[Math.floor(a.length/2)]};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -590,8 +610,8 @@ b.innerHTML=r.map(function(x){return"<tr><td>"+nameBtn("q4",x[1],x[0])+'<span cl
 h.onclick=function(e){var t=e.target.closest("th[data-i]");if(!t)return;var i=+t.getAttribute("data-i");if(k===i)asc=!asc;else{k=i;asc=true}draw()};
 window.__loadQ4=function(){if(D.length||loading)return;loading=true;vjs("q4.js?v=3",function(){instWait(function(){var K=instKeep((window.Q4||[]).map(function(x){var h=instOf(x[1],x[0]);x=x.slice();x[20]=h?instMax(h):-1;x[21]=h;return x}),function(x){return x[21]});D=K.rows;CUT=K.cut;pool("q4","the Q4 FY26 list",D.map(function(r){return{name:r[0],sym:r[1],g:r[2],roe:r[3],roce:r[4],m:r[5],pe:r[6],fii:r[21]?r[21][0]:null,dii:r[21]?r[21][1]:null}}));q4k();draw();heat(document.getElementById("q4heat"),"q4",["g","roe","roce","pe"]);if(window.scatter)window.scatter("map2",D.map(function(r){return{p:"q4|"+r[1],name:r[0],x:r[2],y:r[4],roe:r[3],m:r[5]}}))})})};
 document.getElementById("q4s").oninput=function(){q=this.value.toLowerCase();draw()};draw()})();</script>
-<script>(function(){var t=document.getElementById("qtabs"),V={sep:document.getElementById("v-sep"),mar:document.getElementById("v-mar"),micro:document.getElementById("v-micro")};
-function set(v){if(!V[v])v="sep";if(v==="mar"&&window.__loadQ4)window.__loadQ4();if(v==="micro"&&window.__loadMicro)window.__loadMicro();for(var k in V)V[k].hidden=(k!==v);[].forEach.call(t.children,function(b){b.setAttribute("aria-selected",b.dataset.v===v)});try{localStorage.setItem("gems_q",v)}catch(e){}if(location.hash!=="#"+v)history.replaceState(null,"","#"+v);window.dispatchEvent(new Event("resize"))}
+<script>(function(){var t=document.getElementById("qtabs"),V={dec:document.getElementById("v-dec"),sep:document.getElementById("v-sep"),mar:document.getElementById("v-mar"),micro:document.getElementById("v-micro")};
+function set(v){if(!V[v])v="sep";if(v==="dec"&&window.__loadQ3)window.__loadQ3();if(v==="mar"&&window.__loadQ4)window.__loadQ4();if(v==="micro"&&window.__loadMicro)window.__loadMicro();for(var k in V)V[k].hidden=(k!==v);[].forEach.call(t.children,function(b){b.setAttribute("aria-selected",b.dataset.v===v)});try{localStorage.setItem("gems_q",v)}catch(e){}if(location.hash!=="#"+v)history.replaceState(null,"","#"+v);window.dispatchEvent(new Event("resize"))}
 t.onclick=function(e){var b=e.target.closest("button");if(b)set(b.dataset.v)};
 var h=location.hash.slice(1),sv=null;try{sv=localStorage.getItem("gems_q")}catch(e){}set(V[h]?h:(sv||"sep"))})();</script>
 <script>/* Microcaps: live cloud scan (data_micro.js) + Screener snapshot (micro.js), loaded when the tab first opens */
@@ -609,6 +629,22 @@ window.__loadMicro=function(){if(loaded)return;loaded=true;
  add("data_micro.js?t="+Math.floor(Date.now()/6e4),function(){var go=function(){window.livePanel(window.MICRO,document.getElementById("mscan"),{title:"Live microcap alerts",what:"the seven microcap conditions",pending:"The cloud scanner checks 658 microcap, small-cap and SME stocks every hour on market days. Results appear here after its first run."})};if(window.livePanel)go();else addEventListener("gems:main",go)});
  add("micro.js?v=1",function(){instWait(function(){var K=instKeep((window.MICROSNAP||[]).map(function(x){var h=instOf(x[1],x[0]);x=x.slice();x[20]=h?instMax(h):-1;x[21]=h;return x}),function(x){return x[21]});D=K.rows;CUT=K.cut;pool("ms","the microcap snapshot",D.map(function(r){return{name:r[0],sym:r[1],g:r[2],roe:r[3],roce:r[4],m:r[5],pe:r[6],fii:r[21]?r[21][0]:null,dii:r[21]?r[21][1]:null}}));kpis();draw();if(window.scatter)window.scatter("map3",D.map(function(r){return{p:"ms|"+(r[1]||r[0]),name:r[0],x:r[2],y:r[4],roe:r[3],m:r[5]}}))})})};
 kpis();draw();if(!document.getElementById("v-micro").hidden)window.__loadMicro()})();</script>
+<script>/* Q3 FY27: q3.js is written by q3.py in the cloud */
+(function(){var $=function(i){return document.getElementById(i)},loaded=false;
+$("q3crit").innerHTML='<b>Same conditions as before:</b>'+['₹1,000–25,000 Cr: sales YoY above 26%, ROE and ROCE above 10%','₹200–1,000 Cr: sales YoY above 30%, ROE and ROCE above 20%','Both: P/E 5 to 150','Result for the quarter to 31 Dec 2026','FII or DII holding at least 1%'].map(function(c){return'<span class="c">'+c+'</span>'}).join('');
+function kp(Q){var a=Q.main.rows.length,b=Q.micro.rows.length,wk=new Date(Date.now()+6*864e5+198e5).toISOString().slice(0,10),n=Q.next.filter(function(x){return x[0]<=wk}).length;
+$("q3k").innerHTML=kpi(String(a+b),"Stocks matching","out of "+fmt(Q.reported)+" that have reported","hero",share(a+b,Math.max(0,Q.reported-a-b)))+kpi(fmt(Q.reported),"Results in","of "+fmt(Q.total)+" companies tracked","",share(Q.reported,Math.max(0,Q.total-Q.reported)))+kpi(String(a)+" / "+b,"Main / microcap","split at ₹1,000 Cr")+kpi(fmt(n),"Due in 7 days","board meetings announced")+kpi(fmt(Q.waiting),"Awaiting figures","filed, numbers not out yet")}
+function next(Q){var by={},o=[];Q.next.forEach(function(x){if(!by[x[0]]){by[x[0]]=[];o.push(x[0])}by[x[0]].push(x)});
+$("q3next").innerHTML='<h2>Reporting next</h2><div class="sub">Board meetings announced for results, largest companies first. Highlighted names matched your conditions in Q2.</div>'+(o.length?'<ul class="nx">'+o.slice(0,7).map(function(d){var a=by[d],q=a.filter(function(x){return x[4]}),show=q.concat(a.filter(function(x){return!x[4]})).slice(0,Math.max(8,Math.min(14,q.length)));
+return'<li><time datetime="'+esc(d)+'">'+new Date(d+"T12:00:00Z").toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"})+'<small>'+a.length+(a.length===1?' company':' companies')+'</small></time><p>'+show.map(function(x){return'<a'+(x[4]?' class="q"':'')+' href="https://www.screener.in/company/'+encodeURIComponent(x[1])+'/" target="_blank" rel="noopener noreferrer">'+esc(tc(x[2]).replace(/[\s.]+(limited|ltd)\.?$/i,""))+'</a>'}).join(", ")+(a.length>show.length?" and "+(a.length-show.length)+" more":"")+'</p></li>'}).join("")+'</ul>':'<p class="say">No board meetings announced yet. Companies usually give notice about a week ahead.</p>')}
+function days(Q){var a=Q.days.slice(-14),mx=Math.max.apply(null,[1].concat(a.map(function(x){return x[1]})));
+$("q3days").innerHTML='<h2>Results coming in</h2><div class="sub">Companies of ₹200 to 25,000 Cr that filed December results, by day.</div>'+(a.length?'<div class="cols" role="img" aria-label="'+a.map(function(x){return day(x[0])+": "+x[1]}).join(", ")+'">'+a.map(function(x){return'<div class="ne"><b>'+x[1]+'</b><i style="height:'+(x[1]/mx*88).toFixed(1)+'%"></i></div>'}).join("")+'</div><div class="clab" aria-hidden="true">'+a.map(function(x){return'<span>'+day(x[0])+'</span>'}).join("")+'</div>':'<p class="say">No December results yet. This chart starts with the first one.</p>')}
+function look(Q){var a=Q.look||[],e=$("q3look");e.hidden=!a.length;if(a.length)e.innerHTML='<h2>Check these yourself</h2><div class="sub">These reported, miss none of the rules on the figures available, but one figure is missing, so they could not be judged. Mostly recent listings.</div><ul class="nx">'+a.map(function(x){return'<li><time>'+esc(x[3])+'<small>missing</small></time><p><a href="https://www.screener.in/company/'+encodeURIComponent(x[0])+'/" target="_blank" rel="noopener noreferrer">'+esc(tc(x[1]))+'</a>, ₹'+fmt(x[2])+' Cr</p></li>'}).join("")+'</ul>'}
+function panel(Q,k,id,t){var S=Q[k],el=$(id);if(!S.rows.length){el.innerHTML='<div class="card"><h2>'+t+'</h2><div class="sub">'+(Q.reported?'None of the companies that have reported so far meets every condition.':'No company has reported yet.')+' Matches appear here and on your phone as results come in. Checked '+esc(Q.generated)+'.</div></div>';return}
+window.livePanel(S,el,{title:t,what:"",filed:true,sub:function(n){return n+(n===1?" company meets":" companies meet")+" every condition on the December quarter. Checked "+esc(Q.generated)+" IST. Each new match is sent to your phone once."}})}
+window.__loadQ3=function(){if(loaded)return;loaded=true;vjs("q3.js?t="+Math.floor(Date.now()/6e4),function(){var go=function(){var Q=window.Q3;if(!Q){$("q3main").innerHTML='<div class="card"><h2>Q3 FY27 results</h2><div class="sub">Waiting for the first Q3 check. It runs every 20 minutes or so, Monday to Saturday.</div></div>';$("q3next").parentNode.hidden=true;return}
+kp(Q);panel(Q,"main","q3main","Q3 matches, ₹1,000 to 25,000 Cr");panel(Q,"micro","q3micro","Q3 microcap matches, ₹200 to 1,000 Cr");next(Q);days(Q);look(Q);if(!Q.main.rows.length&&!Q.micro.rows.length)$("v-dec").insertBefore($("q3next").parentNode,$("q3main"));dispatchEvent(new Event("resize"))};if(window.livePanel)go();else addEventListener("gems:main",go)})};
+if(!$("v-dec").hidden)window.__loadQ3()})();</script>
 <script type="text/gems" id="app-main">
 const D0=window.SEP_RAW.split('\n').map(l=>{const a=l.split('|');const h=instOf(null,a[0]);return{name:a[0],cmp:num(a[1]),pe:num(a[2]),mcap:num(a[3]),np:num(a[4]),npVar:num(a[5]),sales:num(a[6]),salesVar:num(a[7]),roe:num(a[8]),roce:num(a[9]),h,inst:h?instMax(h):NaN}});
 const {rows:D,cut:CUT}=instKeep(D0,d=>d.h);
@@ -663,7 +699,7 @@ function livePanel(S,el,o){
  if(!el)return;const PID=el.id;
  if(!S){el.innerHTML=`<div class="card"><h2>${o.title}</h2><div class="sub">${o.pending}</div></div>`;return}
  const m=S.rows.filter(r=>r.status==='match');
- const LC=[['name','Company'],['mcap','Mkt cap ₹Cr'],['pe','P/E'],['roe','ROE TTM'],['roce','ROCE TTM'],['sales_growth','Sales YoY'],['ret1y','1Y return','Share price change over the last 12 months'],['inst','FII / DII','Share of the company held by foreign (FII) and domestic (DII) institutions, latest filing'],['latest_q','Quarter']];
+ const LC=[['name','Company'],['mcap','Mkt cap ₹Cr'],['pe','P/E'],['roe','ROE TTM'],['roce','ROCE TTM'],['sales_growth','Sales YoY'],['ret1y','1Y return','Share price change over the last 12 months'],['inst','FII / DII','Share of the company held by foreign (FII) and domestic (DII) institutions, latest filing'],o.filed?['filed','Reported']:['latest_q','Quarter']];
  m.forEach(r=>{r.inst=(r.fii==null&&r.dii==null)?null:Math.max(r.fii||0,r.dii||0)});
  pool(PID,'the live list',m.map(r=>({name:tc(r.name),sym:r.sym,g:r.sales_growth,roe:r.roe,roce:r.roce,pe:r.pe,m:r.mcap,ret:r.ret1y,listed:r.listed,fii:r.fii,dii:r.dii})));
  const st=el._sort||(el._sort={k:'roe',asc:false});
@@ -673,14 +709,14 @@ function livePanel(S,el,o){
  const pend=S.done<S.total;
  if(o.chip)$('livechip').innerHTML=`Cloud scan updated <b>${esc(S.generated)}</b>`;
  const newSet=new Set(S.new||[]);
- el.innerHTML=(m.length>4?`<div class="card hm"></div><div class="grid2"><div class="card ow"></div><div class="card mv"></div></div>`:'')+`<div class="card tbl"><div class="head"><div><h2>${o.title}</h2><div class="sub">${m.length} stocks pass ${o.what} on TTM figures. Scanned ${S.done} of ${S.total}${pend?' (scan running)':''}, updated ${esc(S.generated)}. New matches push to your phone through ntfy.</div></div>
- <div class="right"><span class="chip"><b>${m.length}</b> matching</span><span class="chip"><b>${cnt('incomplete')}</b> incomplete</span><span class="chip"><b>${cnt('no data')+cnt('error')}</b> no data</span></div></div>
- <div class="wrap" style="max-height:420px"><table style="min-width:860px"><thead><tr></tr></thead><tbody>${m.map(r=>`<tr><td>${nameBtn(PID,r.sym,r.name)}<span class="sym">${esc(r.sym)}</span>${newSet.has(r.sym)?'<span class="tag mute">new</span>':''}</td><td>${fmt(r.mcap)}</td><td>${fmt(r.pe,1)}</td><td><span class="rb">${fmt(r.roe)}%<i><b style="width:${Math.min(100,(r.roe||0)*2)}%"></b></i></span></td><td>${fmt(r.roce)}%</td><td class="${cls(r.sales_growth)}">${r.sales_growth!=null?pct(r.sales_growth):'<span class="tag warn">Screener</span>'}</td><td class="${cls(r.ret1y)}">${r.ret1y!=null?pct(r.ret1y)+(r.listed?`<small class="since">since ${esc(r.listed)} listing</small>`:''):'<span style="color:var(--mute)">–</span>'}</td><td>${r.inst==null?instCell(null):instCell([r.fii,r.dii])}</td><td>${qtr(r.latest_q)}</td></tr>`).join('')||'<tr><td colspan="9" style="text-align:center;color:var(--mute)">No stock passes all seven conditions yet. New matches appear here and on your phone.</td></tr>'}</tbody></table></div>
+ el.innerHTML=(m.length>4?`<div class="card hm"></div><div class="grid2"><div class="card ow"></div><div class="card mv"></div></div>`:'')+`<div class="card tbl"><div class="head"><div><h2>${o.title}</h2><div class="sub">${o.sub?o.sub(m.length):`${m.length} stocks pass ${o.what} on TTM figures. A company that reports Q3 moves to the Q3 tab and its September figures stay here. Scanned ${S.done} of ${S.total}${pend?' (scan running)':''}, updated ${esc(S.generated)}. New matches push to your phone through ntfy.`}</div></div>
+ <div class="right"><span class="chip"><b>${m.length}</b> matching</span>${o.filed?'':`<span class="chip"><b>${cnt('incomplete')}</b> incomplete</span><span class="chip"><b>${cnt('no data')+cnt('error')}</b> no data</span>`}</div></div>
+ <div class="wrap" style="max-height:420px"><table style="min-width:860px"><thead><tr></tr></thead><tbody>${m.map(r=>`<tr><td>${nameBtn(PID,r.sym,r.name)}<span class="sym">${esc(r.sym)}</span>${newSet.has(r.sym)?'<span class="tag mute">new</span>':''}${r.q2?'<span class="tag mute" title="Also matched on its September quarter">Q2 too</span>':''}</td><td>${fmt(r.mcap)}</td><td>${fmt(r.pe,1)}</td><td><span class="rb">${fmt(r.roe)}%<i><b style="width:${Math.min(100,(r.roe||0)*2)}%"></b></i></span></td><td>${fmt(r.roce)}%</td><td class="${cls(r.sales_growth)}">${r.sales_growth!=null?pct(r.sales_growth):'<span class="tag warn">Screener</span>'}</td><td class="${cls(r.ret1y)}">${r.ret1y!=null?pct(r.ret1y)+(r.listed?`<small class="since">since ${esc(r.listed)} listing</small>`:''):'<span style="color:var(--mute)">–</span>'}</td><td>${r.inst==null?instCell(null):instCell([r.fii,r.dii])}</td><td>${o.filed?day(r.filed):qtr(r.latest_q)}</td></tr>`).join('')||'<tr><td colspan="9" style="text-align:center;color:var(--mute)">No stock passes all seven conditions yet. New matches appear here and on your phone.</td></tr>'}</tbody></table></div>
  <div class="msort" role="group" aria-label="Sort the cards"></div><div class="mlist"></div><button type="button" class="more"></button></div>`;
  if(m.length>4){heat(el.querySelector('.hm'),PID,['ret','g','roe']);owners(el.querySelector('.ow'),PID);moves(el.querySelector('.mv'),PID)}
  const ml=el.querySelector(".mlist"),mb=el.querySelector(".more");
  let shown=20;
- const card=(r,i)=>`<div class="mi"><span class="rk">${String(i+1).padStart(2,'0')}</span><div class="nm"><b>${nameBtn(PID,r.sym,tc(r.name))}</b><small>${esc(r.sym)}${newSet.has(r.sym)?'<span class="tag mute">new</span>':''}</small></div><div class="roe"><b>${fmt(r.roe)}%</b><small>ROE</small></div><dl class="meta"><div><dt>ROCE</dt><dd>${fmt(r.roce)}%</dd></div><div><dt>Sales YoY</dt><dd class="${cls(r.sales_growth)}">${r.sales_growth!=null?pct(r.sales_growth):'n/a'}</dd></div><div><dt>${r.listed?'Return':'1Y return'}</dt><dd class="${cls(r.ret1y)}">${r.ret1y!=null?pct(r.ret1y)+(r.listed?`<small class="since">since ${esc(r.listed)} listing</small>`:''):'–'}</dd></div><div><dt>P/E</dt><dd>${fmt(r.pe,1)}</dd></div><div><dt>Mcap ₹Cr</dt><dd>${fmt(r.mcap)}</dd></div><div><dt>FII / DII</dt><dd>${r.inst==null?'–':instCell([r.fii,r.dii])}</dd></div></dl></div>`;
+ const card=(r,i)=>`<div class="mi"><span class="rk">${String(i+1).padStart(2,'0')}</span><div class="nm"><b>${nameBtn(PID,r.sym,tc(r.name))}</b><small>${esc(r.sym)}${newSet.has(r.sym)?'<span class="tag mute">new</span>':''}${r.q2?'<span class="tag mute" title="Also matched on its September quarter">Q2 too</span>':''}</small></div><div class="roe"><b>${fmt(r.roe)}%</b><small>ROE</small></div><dl class="meta"><div><dt>ROCE</dt><dd>${fmt(r.roce)}%</dd></div><div><dt>Sales YoY</dt><dd class="${cls(r.sales_growth)}">${r.sales_growth!=null?pct(r.sales_growth):'n/a'}</dd></div><div><dt>${r.listed?'Return':'1Y return'}</dt><dd class="${cls(r.ret1y)}">${r.ret1y!=null?pct(r.ret1y)+(r.listed?`<small class="since">since ${esc(r.listed)} listing</small>`:''):'–'}</dd></div><div><dt>P/E</dt><dd>${fmt(r.pe,1)}</dd></div><div><dt>Mcap ₹Cr</dt><dd>${fmt(r.mcap)}</dd></div><div><dt>FII / DII</dt><dd>${r.inst==null?'–':instCell([r.fii,r.dii])}</dd></div></dl></div>`;
  const paint=()=>{ml.innerHTML=m.slice(0,shown).map((r,i)=>card(r,i)).join('')||'<div style="color:var(--mute);padding:10px 0">No stock passes all seven conditions yet.</div>';const b=mb;b.hidden=shown>=m.length;b.textContent=`Show all ${m.length}`};
  mb.onclick=()=>{shown=m.length;paint()};paint();
  const tb=el.querySelector('tbody'),tr=el.querySelector('thead tr');
