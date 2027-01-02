@@ -13,6 +13,7 @@
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: P and S, a results screen is a familiar genre; the argument is the one chart, so the KPI tile graphics, rings and cards were cut and the figures set as a ruled stat row */
 /* Hallmark · waive 48 for the ten reader themes: each is a declared theme block on :root, kept from the old page because readers pick them */
 /* Hallmark · polish pass (frontend-design): lighter slate, figures in Hanken Grotesk tabular, shaded quadrant on the chart */
+/* Hallmark · graphics pass: heatmap, stock profile, ownership bars, price columns, stat-row distributions; every mark is real data */
 /* Hallmark · sweep: sloplint not run (no Node on this machine); gates walked by hand */
 
 :root{
@@ -182,6 +183,68 @@ tbody tr:hover td{background:var(--paper-2)}
 .site{margin-top:var(--s7);padding-top:var(--s4);border-top:var(--bar) solid var(--rule-2);display:flex;justify-content:space-between;gap:var(--s4);flex-wrap:wrap;color:var(--mute);font-size:var(--t-sm)}
 .since{display:block;font:400 var(--t-xs)/1.2 var(--font-body);color:var(--mute);margin-top:2px;white-space:nowrap}
 
+/* Small graphics inside the stat row */
+.kpi .g{order:3;margin-top:auto;padding-top:var(--s2);height:38px}
+.spark{display:block;width:100%;height:30px}.spark rect{fill:var(--ink-2);opacity:.28}.spark rect.m{fill:var(--accent);opacity:1}
+.share{display:flex;gap:2px;height:10px;margin-top:20px}.share i{display:block;background:var(--ink-2);opacity:.22;min-width:2px}.share i.on{background:var(--accent);opacity:1}.kpi.warn .share i.on{background:var(--warn)}
+
+/* Heatmap: tile area is market cap, colour is the chosen measure */
+.seg{display:inline-flex;border:var(--hair) solid var(--rule-2);border-radius:var(--radius)}
+.seg button{min-height:36px;padding:0 var(--s3);border:0;border-left:var(--hair) solid var(--rule-2);background:transparent;color:var(--mute);font:500 var(--t-sm)/1 var(--font-display);cursor:pointer;white-space:nowrap}
+.seg button:first-child{border-left:0}.seg button:hover{color:var(--ink);background:var(--paper-2)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--sheet)}
+.seg button:focus-visible{outline-offset:-3px}
+.heat{position:relative;width:100%;margin-top:var(--s2)}
+.ht{position:absolute;overflow:hidden;cursor:pointer;border:var(--hair) solid var(--sheet);padding:5px 6px;color:var(--ink);transition:background-color var(--dur-short) var(--ease);line-height:1.2}
+.ht b{display:block;font:600 var(--t-xs)/1.2 var(--font-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ht span{display:block;font:500 var(--t-xs)/1.3 var(--font-num);font-variant-numeric:tabular-nums}
+.ht.big{padding:var(--s2)}.ht.big b{font-size:var(--t-md)}.ht.big span{font-size:var(--t-sm)}
+@media (hover:hover) and (pointer:fine){.ht:hover{outline:2px solid var(--ink);outline-offset:-2px;z-index:1}}
+.h-b2{background:light-dark(color-mix(in oklab,var(--bad) 56%,var(--sheet)),color-mix(in oklab,var(--bad) 46%,var(--sheet)))}.h-b1{background:light-dark(color-mix(in oklab,var(--bad) 21%,var(--sheet)),color-mix(in oklab,var(--bad) 20%,var(--sheet)))}.h-g1{background:light-dark(color-mix(in oklab,var(--good) 16%,var(--sheet)),color-mix(in oklab,var(--good) 16%,var(--sheet)))}.h-g2{background:light-dark(color-mix(in oklab,var(--good) 36%,var(--sheet)),color-mix(in oklab,var(--good) 30%,var(--sheet)))}.h-g3{background:light-dark(color-mix(in oklab,var(--good) 60%,var(--sheet)),color-mix(in oklab,var(--good) 46%,var(--sheet)))}
+.h-a1{background:color-mix(in oklab,var(--accent) 7%,var(--sheet))}.h-a2{background:color-mix(in oklab,var(--accent) 17%,var(--sheet))}.h-a3{background:color-mix(in oklab,var(--accent) 30%,var(--sheet))}.h-a4{background:color-mix(in oklab,var(--accent) 40%,var(--sheet))}
+.h-n{background:var(--paper-2)}
+.hkey{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s4);margin-top:var(--s3);color:var(--mute);font-size:var(--t-sm)}
+.hkey span{display:inline-flex;align-items:center;gap:6px}.hkey i{width:18px;height:12px;outline:var(--hair) solid var(--rule);outline-offset:-1px}
+
+/* FII against DII, back to back */
+.own{margin:0;padding:0;list-style:none}
+.own li{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr);align-items:center;padding:6px 0;border-top:var(--hair) solid var(--rule)}
+.own li.hd{border-top:0;color:var(--mute);font-size:var(--t-sm);padding-top:0}.own li.hd span:nth-child(2){text-align:right;padding-right:var(--s2)}.own li.hd span:nth-child(3){padding-left:var(--s2)}
+.own .nmb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:var(--s3);max-width:100%}
+.own .l,.own .r{display:flex;align-items:center;gap:6px;font:500 var(--t-xs)/1 var(--font-num);color:var(--ink)}
+.own .l{justify-content:flex-end;border-right:var(--hair) solid var(--rule-2)}
+.own .l i,.own .r i{display:block;height:14px;flex:none}.own .l i{background:var(--accent)}.own .r i{background:var(--ink-2);opacity:.45}
+
+/* One-year price moves: a column for each band */
+.cols{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--s1);height:270px;border-bottom:var(--bar) solid var(--rule-2)}
+.cols div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:0}
+.cols b{font:600 var(--t-sm)/1.5 var(--font-num);color:var(--ink)}.cols i{display:block;width:100%}
+.cols .up i{background:var(--good);opacity:.72}.cols .dn i{background:var(--bad);opacity:.72}
+.clab{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--s1);margin-top:6px;color:var(--mute);font:500 var(--t-xs)/1.25 var(--font-num);text-align:center}
+.say{margin:var(--s3) 0 0;font-size:var(--t-md);color:var(--ink-2);text-wrap:pretty}.say b{font-weight:500;color:var(--ink)}
+
+/* Stock names open a profile */
+.nmb{display:inline;padding:0;margin:0;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-align:left;cursor:pointer}
+.own .nmb{display:block;font:500 var(--t-sm)/1.3 var(--font-display);color:var(--ink)}
+.nmb:hover{color:var(--accent);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.own2{display:inline-block;text-align:right}.fd{display:flex;width:100%;min-width:64px;height:4px;margin-top:4px;background:var(--paper-2);overflow:hidden}.fd b{background:var(--accent)}.fd u{background:var(--ink-2);opacity:.45}
+
+dialog.prof{width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;margin:auto;padding:var(--s6);border:0;border-top:var(--bar) solid var(--accent);border-radius:0;background:var(--sheet);color:var(--ink-2);opacity:0;transform:translateY(8px);transition:opacity var(--dur-short) var(--ease),transform var(--dur-short) var(--ease),display var(--dur-short) allow-discrete,overlay var(--dur-short) allow-discrete}
+dialog.prof[open]{opacity:1;transform:none}
+@starting-style{dialog.prof[open]{opacity:0;transform:translateY(8px)}}
+dialog.prof::backdrop{background:var(--scrim)}
+.prof header{display:flex;justify-content:space-between;gap:var(--s4);align-items:flex-start}
+.prof h2{font-size:var(--t-2xl);line-height:1.1}
+.prof .lead{margin:var(--s2) 0 var(--s4);color:var(--mute);font-size:var(--t-sm)}
+.prof .x{flex:none;width:44px;height:44px;margin:-8px -10px 0 0;border:0;background:transparent;color:var(--ink);cursor:pointer;display:grid;place-items:center}.prof .x:hover{background:var(--paper-2)}
+.st{display:grid;grid-template-columns:112px 76px minmax(0,1fr);gap:0 var(--s3);align-items:center;padding:10px 0;border-top:var(--hair) solid var(--rule)}
+.st dt{font:500 var(--t-sm)/1.2 var(--font-display);color:var(--mute)}.st dd{margin:0}
+.st .n{font:600 var(--t-md)/1.2 var(--font-num);color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.st .t{position:relative;height:18px}.st .t svg{position:absolute;inset:0;width:100%;height:100%}.st .t path{stroke:var(--ink-2);stroke-width:1;opacity:.24;vector-effect:non-scaling-stroke}
+.st .t i{position:absolute;top:-2px;bottom:-2px;width:4px;margin-left:-2px;background:var(--accent)}
+.st small{grid-column:3;color:var(--mute);font-size:var(--t-xs);line-height:1.3;margin-top:3px}
+.prof .go{display:inline-flex;align-items:center;text-decoration:none;margin-top:var(--s4)}
+
 @media (max-width:1000px){.grid3,.grid2{grid-template-columns:minmax(0,1fr)}}
 .swipe,.mlist,.more,.msort{display:none}
 @media (max-width:640px){
@@ -253,9 +316,14 @@ tbody tr:hover td{background:var(--paper-2)}
   td .tag{display:none}
   .rb i{display:none}
   .wrap{max-height:70vh}
+  .seg{display:flex;width:100%}.seg button{flex:1;min-height:44px;padding:0 var(--s1)}
+  .ht{padding:3px 4px}.ht.big{padding:5px 6px}.ht.big b{font-size:var(--t-sm)}.ht.big span{font-size:var(--t-xs)}
+  .cols{height:210px}
+  .st{grid-template-columns:92px 68px minmax(0,1fr);gap:0 var(--s2)}dialog.prof{padding:var(--s5) var(--s4)}
+  .mlist .nm .nmb{display:block;width:100%;overflow:hidden;text-overflow:ellipsis}
   .site{flex-direction:column;gap:var(--s1)}
 }
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0s!important}.tp .pop,.tp.open .pop,.tip{transform:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0s!important}.tp .pop,.tp.open .pop,.tip,dialog.prof{transform:none!important}}
 </style><script>try{var t=localStorage.getItem("gems_theme");if(t&&t!=="auto")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head><body>
 
@@ -345,6 +413,7 @@ render();bar();matchMedia("(prefers-color-scheme:dark)").addEventListener("chang
 <!-- ============ Q4 FY26 (March quarter) ============ -->
 <div id="v-mar" hidden>
 <div class="kpis" id="q4k"></div>
+<div class="card" id="q4heat"></div>
 <div class="card"><div class="head"><div><h2>Where the Q4 matches sit</h2><div class="sub">Sales growth against ROCE for the March 2026 quarter. Bigger dots are larger companies. The grey lines mark the medians.</div></div></div><div id="map2" class="map"></div></div>
 <div class="card" id="q4"><div class="head"><div><h2>Q4 FY26 matches</h2>
 <div class="sub">Stocks that met every condition on their March 2026 quarter. ROE and ROCE use the four quarters to March 2026. Market cap and P/E are estimates from the late May 2026 price. FII and DII holdings are from the latest filing. Click a heading to sort.</div></div>
@@ -372,8 +441,9 @@ render();bar();matchMedia("(prefers-color-scheme:dark)").addEventListener("chang
 const $=id=>document.getElementById(id);
 const num=s=>s===''||s==null?NaN:parseFloat(String(s).replace(/[,%]/g,''));
 const fmt=(n,d=0)=>n==null||isNaN(n)?'–':n.toLocaleString('en-IN',{maximumFractionDigits:d});
-const pct=n=>n==null||isNaN(n)?'–':(n>0?'+':'')+fmt(n)+'%';
-const cls=n=>n>0?'pos':n<0?'neg':'';
+const pct=n=>{if(n==null||isNaN(n))return'–';const r=Math.round(n)||0;return(r>0?'+':'')+fmt(r)+'%'};
+const cls=n=>Math.round(n)>0?'pos':Math.round(n)<0?'neg':'';
+const qtr=d=>{const m=/^(\d{4})-(\d\d)/.exec(d||'');return m?'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[m[2]-1]+' '+m[1]:esc(d||'–')};
 const med=a=>{a=a.filter(x=>x!=null&&!isNaN(x)).sort((x,y)=>x-y);return a[Math.floor(a.length/2)]};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* sortable heading: label plus a two-way icon; the lit half shows the current order */
@@ -387,7 +457,7 @@ const instOf=(sym,name)=>(sym&&INST.bySym[sym])||(name&&INST.byName[instKey(name
 const instPass=h=>!!h&&((h[0]||0)>=INST.min||(h[1]||0)>=INST.min);
 const instMax=h=>h?Math.max(h[0]||0,h[1]||0):null;
 const instPct=v=>v==null?'–':(+v).toFixed(+v>=10?0:1)+'%';
-const instCell=h=>h?`${instPct(h[0])} / ${instPct(h[1])}`:'<span style="color:var(--mute)">–</span>';
+const instCell=h=>h?`<span class="own2">${instPct(h[0])} / ${instPct(h[1])}<i class="fd" aria-hidden="true"><b style="width:${Math.min(100,h[0]||0)}%"></b><u style="width:${Math.min(100,h[1]||0)}%"></u></i></span>`:'<span style="color:var(--mute)">–</span>';
 /* snapshot rows that clear the rule; before the first table exists, every row stays */
 const instKeep=(rows,get)=>{if(!INST.ok)return{rows,cut:0};const k=rows.filter(r=>instPass(get(r)));return{rows:k,cut:rows.length-k.length}};
 window.instWait=instWait;window.instOf=instOf;window.instKeep=instKeep;window.instCell=instCell;window.instMax=instMax;
@@ -398,9 +468,8 @@ const tip=$('tip');
 function showTip(e,html){tip.innerHTML=html;tip.classList.add('on');const w=tip.offsetWidth,h=tip.offsetHeight;let x=e.clientX+14,y=e.clientY-h-12;if(x+w>innerWidth-8)x=e.clientX-w-14;if(y<8)y=e.clientY+16;tip.style.left=x+'px';tip.style.top=y+'px'}
 function hideTip(){tip.classList.remove('on')}
 
-/* the stat row: a figure, its label and a worded qualifier (the old tile graphics are retired; G stays so old calls still work) */
-const G={ring:()=>'',bars:()=>'',range:()=>''};
-const kpi=(v,l,s,cls='')=>`<div class="kpi ${cls}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+/* the stat row: a figure, its label and a worded qualifier and, where it helps, the spread of values behind it */
+const kpi=(v,l,s,cls='',g='')=>`<div class="kpi ${cls}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div>${g}</div>`;
 const GROW_B=[[26,40,'26–40%'],[40,60,'40–60%'],[60,100,'60–100%'],[100,200,'100–200%'],[200,1e9,'200%+']];
 const MCAP_B=[[1000,2500,'1k–2.5k'],[2500,5000,'2.5k–5k'],[5000,10000,'5k–10k'],[10000,25001,'10k–25k']];
 const bucket=(B,vals)=>B.map(b=>vals.filter(v=>v>=b[0]&&v<b[1]).length);
@@ -426,8 +495,8 @@ function scatter(el,pts){
  g+=`<text x="${W-pr-6}" y="${pt+14}" text-anchor="end" class="vl" style="font:600 13px var(--font-display);fill:var(--accent)">Fast and efficient</text>`;
  const order=[...pts.keys()].sort((a,b)=>pts[b].m-pts[a].m);
  g+=order.map(i=>{const p=pts[i];return p.bad
-  ?`<circle data-i="${i}" cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="${R(p.m).toFixed(1)}" fill="var(--sheet)" fill-opacity="${p.y>ymax?1:.75}" stroke="var(--ink-2)" stroke-width="1.5"/>`
-  :`<circle data-i="${i}" cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="${R(p.m).toFixed(1)}" fill="var(--accent)" fill-opacity="${p.y>ymax?.95:.6}" stroke="var(--sheet)" stroke-width="2"/>`}).join('');
+  ?`<circle ${p.p?`data-p="${esc(p.p)}"`:''} data-i="${i}" cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="${R(p.m).toFixed(1)}" fill="var(--sheet)" fill-opacity="${p.y>ymax?1:.75}" stroke="var(--ink-2)" stroke-width="1.5"/>`
+  :`<circle ${p.p?`data-p="${esc(p.p)}"`:''} data-i="${i}" cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="${R(p.m).toFixed(1)}" fill="var(--accent)" fill-opacity="${p.y>ymax?.95:.6}" stroke="var(--sheet)" stroke-width="2"/>`}).join('');
  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block;max-width:100%" role="img" aria-label="Scatter of sales growth against ROCE for ${pts.length} stocks">${g}</svg>`;
  const svg=box.firstChild;
  svg.addEventListener('pointermove',e=>{const c=e.target.closest('circle[data-i]');if(!c){hideTip();return}const p=pts[+c.dataset.i];
@@ -439,18 +508,87 @@ function scatter(el,pts){
 function hist(el,B,vals){
  const counts=bucket(B,vals),mx=Math.max(1,...counts),top=counts.indexOf(mx);
  $(el).innerHTML=`<dl class="hb" role="img" aria-label="${counts.map((c,i)=>B[i][2]+': '+c).join(', ')}">${counts.map((c,i)=>`<dt>${B[i][2]}</dt><dd><i class="${i===top?'top':''}" style="width:${Math.max(c?2:0,c/mx*100)}%"></i></dd><span class="c">${c}</span>`).join('')}</dl>`}
+
+/* ---------- graphics ---------- */
+const tc=n=>n===n.toUpperCase()?n.toLowerCase().replace(/(^|[\s(.&-])([a-z])/g,(a,b,c)=>b+c.toUpperCase()):n;
+/* distribution behind a median: the middle 96% of values in 24 bins, the median's bin lit */
+function spark(vals,log){let a=vals.filter(v=>v!=null&&!isNaN(v)&&(!log||v>0)).map(v=>log?Math.log(v):v).sort((x,y)=>x-y);if(a.length<8)return'';
+ const lo=a[Math.floor(a.length*.02)],hi=a[Math.floor(a.length*.98)],N=24,b=Array(N).fill(0),at=v=>Math.max(0,Math.min(N-1,Math.floor((v-lo)/((hi-lo)||1)*N)));
+ a.forEach(v=>b[at(v)]++);const mx=Math.max(...b),mi=at(a[Math.floor(a.length/2)]);
+ return `<div class="g"><svg class="spark" viewBox="0 0 ${N*5} 30" preserveAspectRatio="none" aria-hidden="true">${b.map((c,i)=>{const h=c?Math.max(1.5,c/mx*30):0;return `<rect class="${i===mi?'m':''}" x="${i*5}" y="${30-h}" width="4" height="${h}"/>`}).join('')}</svg></div>`}
+const share=(a,b)=>a+b>0?`<div class="g"><div class="share" aria-hidden="true"><i class="on" style="flex:${a}"></i>${b?`<i style="flex:${b}"></i>`:''}</div></div>`:'';
+
+/* every stock on a list, in one shape, so any tile, dot or name can open its profile */
+const POOL={};
+function pool(id,label,rows){const by=new Map();rows.forEach(r=>{r.id=String(r.sym||r.name);by.set(r.id,r)});POOL[id]={label,rows,by};return rows}
+const pk=(id,r)=>`data-p="${id}|${esc(r.id)}"`;
+const nameBtn=(id,key,text)=>`<button type="button" class="nmb" data-p="${id}|${esc(key)}">${esc(text)}</button>`;
+const M={
+ ret:{t:'1-year return',b:[-30,0,50,100],c:['b2','b1','g1','g2','g3'],l:['Down 30% or more','Down up to 30%','Up to 50%','Up 50 to 100%','Up 100% or more'],f:pct},
+ g:{t:'Sales growth',b:[40,60,100],c:['a1','a2','a3','a4'],l:['Under 40%','40 to 60%','60 to 100%','Over 100%'],f:pct},
+ roe:{t:'ROE',b:[15,25,40],c:['a1','a2','a3','a4'],l:['Under 15%','15 to 25%','25 to 40%','Over 40%'],f:v=>fmt(v)+'%'},
+ roce:{t:'ROCE',b:[20,30,50],c:['a1','a2','a3','a4'],l:['Under 20%','20 to 30%','30 to 50%','Over 50%'],f:v=>fmt(v)+'%'},
+ pe:{t:'P/E',b:[15,30,60],c:['a1','a2','a3','a4'],l:['Under 15x','15 to 30x','30 to 60x','Over 60x'],f:v=>fmt(v,1)+'x'}};
+const none=v=>v==null||isNaN(v);
+const shade=(k,v)=>none(v)?'n':M[k].c[M[k].b.filter(x=>v>=x).length];
+
+/* squarified treemap: items sorted large to small, returns [item,x,y,w,h] */
+function treemap(items,W,H){const tot=items.reduce((a,r)=>a+r.m,0),out=[];let x=0,y=0,w=W,h=H,i=0;const A=r=>r.m/tot*W*H;
+ while(i<items.length){const s=Math.min(w,h);let row=[],sum=0,worst=1e9;
+  while(i+row.length<items.length){const n=items[i+row.length],S2=sum+A(n),all=row.concat(n),mx=A(all[0]),mn=A(n),wr=Math.max(s*s*mx/(S2*S2),S2*S2/(s*s*mn));if(row.length&&wr>worst)break;row=all;sum=S2;worst=wr}
+  const d=sum/s;let o=0;row.forEach(r=>{const l=A(r)/d;out.push(w>=h?[r,x,y+o,d,l]:[r,x+o,y,l,d]);o+=l});
+  if(w>=h){x+=d;w-=d}else{y+=d;h-=d}i+=row.length}
+ return out}
+const HEATS={};
+function heat(box,id,keys){box.innerHTML=`<div class="head"><div><h2>Heatmap</h2><div class="sub"></div></div><div class="seg" role="group" aria-label="Colour the heatmap by">${keys.map(k=>`<button type="button" data-k="${k}">${M[k].t}</button>`).join('')}</div></div><div class="heat"></div><div class="hkey"></div>`;
+ const st={k:keys[0]},hb=box.querySelector('.heat'),sg=box.querySelector('.seg');
+ const paint=()=>{const P=POOL[id],small=innerWidth<=640,all=P.rows.filter(r=>r.m>0).sort((a,b)=>b.m-a.m),rows=small?all.slice(0,50):all;
+  const W=Math.round(hb.clientWidth||1100),H=small?520:Math.round(Math.min(600,Math.max(380,W*.48)));hb.style.height=H+'px';
+  box.querySelector('.sub').textContent=`Each tile is a matching stock. Bigger means larger market cap, colour shows ${M[st.k].t==='1-year return'?'the share price change over 12 months':M[st.k].t.replace('Sales','sales')}. ${small&&all.length>50?'Showing the 50 largest. ':''}${small?'Tap':'Click'} a tile for its profile.`;
+  hb.setAttribute('role','img');hb.setAttribute('aria-label',`Heatmap of ${rows.length} stocks by market cap, coloured by ${M[st.k].t}. The same figures are in the table.`);
+  hb.innerHTML=treemap(rows,W,H).map(([r,x,y,w,h])=>{const v=r[st.k],big=w>150&&h>84,two=w>52&&h>36,one=w>44&&h>20;
+   return `<div class="ht h-${shade(st.k,v)}${big?' big':''}" ${pk(id,r)} style="left:${(x/W*100).toFixed(3)}%;top:${(y/H*100).toFixed(3)}%;width:${(w/W*100).toFixed(3)}%;height:${(h/H*100).toFixed(3)}%${one?'':';padding:0'}">${two||big?`<b>${esc(r.name.replace(/[\s.]+(limited|ltd|limite|lim)\.?$/i,''))}</b><span>${none(v)?'no data':M[st.k].f(v)}</span>`:one?`<span>${none(v)?'–':M[st.k].f(v)}</span>`:''}</div>`}).join('');
+  const nd=rows.some(r=>none(r[st.k]));
+  box.querySelector('.hkey').innerHTML=M[st.k].l.map((l,i)=>`<span><i class="h-${M[st.k].c[i]}"></i>${l}</span>`).join('')+(nd?'<span><i class="h-n"></i>No data</span>':'');
+  sg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===st.k))};
+ sg.onclick=e=>{const b=e.target.closest('button');if(b){st.k=b.dataset.k;hideTip();paint()}};
+ hb.onpointermove=e=>{if(e.pointerType==='touch')return;const t=e.target.closest('.ht');if(!t)return hideTip();showTip(e,brief(lookup(t.dataset.p)[1]))};
+ hb.onpointerleave=hideTip;
+ HEATS[id]={box:hb,paint};paint()}
+const lookup=p=>{const i=p.indexOf('|'),P=POOL[p.slice(0,i)];return[P,P&&P.by.get(p.slice(i+1))]};
+const brief=r=>`<b>${esc(r.name)}</b><span>Mcap ₹${fmt(r.m)} Cr${none(r.ret)?'':`<br>${r.listed?'Since listing':'1-year return'} ${pct(r.ret)}`}<br>Sales ${pct(r.g)}, ROE ${fmt(r.roe)}%, P/E ${fmt(r.pe,1)}</span>`;
+
+/* the largest institutional holdings, FII to the left and DII to the right */
+function owners(box,id){const a=POOL[id].rows.filter(r=>!none(r.fii)||!none(r.dii)).sort((x,y)=>((y.fii||0)+(y.dii||0))-((x.fii||0)+(x.dii||0))).slice(0,10),mx=Math.max(1,...a.map(r=>Math.max(r.fii||0,r.dii||0)));
+ const w=v=>`calc((100% - 48px)*${((v||0)/mx).toFixed(3)})`;
+ box.innerHTML=`<h2>Who owns them</h2><div class="sub">The 10 matches with the most held by foreign (FII) and domestic (DII) institutions, as a share of the company.</div><ul class="own"><li class="hd"><span>Company</span><span>FII</span><span>DII</span></li>${a.map(r=>`<li>${nameBtn(id,r.id,r.name)}<div class="l">${instPct(r.fii)}<i style="width:${w(r.fii)}"></i></div><div class="r"><i style="width:${w(r.dii)}"></i>${instPct(r.dii)}</div></li>`).join('')}</ul>`}
+function moves(box,id){const B=[[-1e9,-30,'below −30%'],[-30,-15,'−30 to −15'],[-15,0,'−15 to 0'],[0,25,'0 to 25'],[25,50,'25 to 50'],[50,100,'50 to 100'],[100,1e9,'over 100%']];
+ const a=POOL[id].rows.filter(r=>!none(r.ret)&&!r.listed),c=bucket(B,a.map(r=>r.ret)),mx=Math.max(1,...c),up=a.filter(r=>r.ret>0).length;
+ box.innerHTML=`<h2>What the share prices did</h2><div class="sub">Number of matches by share price change over the last 12 months. Stocks listed within the year are left out.</div><div class="cols" role="img" aria-label="${c.map((n,i)=>B[i][2]+': '+n).join(', ')}">${c.map((n,i)=>`<div class="${B[i][1]>0?'up':'dn'}"><b>${n}</b><i style="height:${(n/mx*88).toFixed(1)}%"></i></div>`).join('')}</div><div class="clab" aria-hidden="true">${B.map(b=>`<span>${b[2]}</span>`).join('')}</div>${a.length?`<p class="say"><b>${up} of ${a.length}</b> are up over the year. The middle stock moved <b>${pct(med(a.map(r=>r.ret)))}</b>.</p>`:''}`}
+
+/* profile: where one stock sits among everything on its list */
+const SP=[['g','Sales growth',pct,1],['roe','ROE',v=>fmt(v)+'%',1],['roce','ROCE',v=>fmt(v)+'%',1],['pe','P/E',v=>fmt(v,1)+'x',1],['ret','1-year return',pct,0],['m','Market cap ₹Cr',v=>fmt(v),1],['fii','FII holding',instPct,0],['dii','DII holding',instPct,0]];
+function profile(P,r){let d=$('prof');if(!d){d=document.createElement('dialog');d.id='prof';d.className='prof';d.setAttribute('aria-labelledby','profh');document.body.appendChild(d);d.addEventListener('click',e=>{if(e.target===d||e.target.closest('.x'))d.close()})}
+ const rows=SP.map(([k,l,f,log])=>{const v=r[k];if(none(v))return'';const a=P.rows.map(x=>x[k]).filter(x=>!none(x)&&(!log||x>0)).sort((x,y)=>x-y);if(a.length<5||(log&&v<=0))return'';
+  const T=x=>log?Math.log(x):x,lo=T(a[Math.floor(a.length*.01)]),hi=T(a[Math.floor((a.length-1)*.99)]),X=x=>Math.max(0,Math.min(100,(T(x)-lo)/((hi-lo)||1)*100));
+  const below=a.filter(x=>x<v).length,pc=Math.round(below/Math.max(1,a.length-1)*100);
+  return `<dl class="st" style="margin:0"><dt>${k==='ret'&&r.listed?'Since listing':l}</dt><dd class="n">${f(v)}</dd><dd class="t"><svg viewBox="0 0 100 18" preserveAspectRatio="none" aria-hidden="true"><path d="${a.map(x=>`M${X(x).toFixed(2)} 3V15`).join('')}"/></svg><i style="left:${X(v).toFixed(2)}%"></i></dd><small>${pc>=50?`Above ${Math.min(99,pc)}% of the list`:`Below ${Math.min(99,100-pc)}% of the list`}</small></dl>`}).join('');
+ d.innerHTML=`<header><h2 id="profh">${esc(r.name)}</h2><button type="button" class="x" aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></header><p class="lead">${r.sym?esc(r.sym)+'. ':''}Each thin line is one of the ${P.rows.length} stocks in ${P.label}. The bold mark is this one.</p>${rows}${r.sym?`<a class="btn go" href="https://www.screener.in/company/${encodeURIComponent(r.sym)}/" target="_blank" rel="noopener noreferrer">Open on Screener</a>`:''}`;
+ hideTip();d.showModal();d.scrollTop=0}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-p]');if(!t)return;const[P,r]=lookup(t.dataset.p);if(r)profile(P,r)});
+Object.assign(window,{spark,share,pool,heat,nameBtn,POOL});
 window.scatter=scatter;
-let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{for(const k in MAPS)if($(k).offsetParent)scatter(k,MAPS[k])},150)});
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{for(const k in MAPS)if($(k).offsetParent)scatter(k,MAPS[k]);for(const k in HEATS)if(HEATS[k].box.offsetParent)HEATS[k].paint()},150)});
 </script>
 
 <script>(function(){var D=[],loading=false,H=[["Company",0],["Sales YoY",2],["ROE TTM",3],["ROCE TTM",4],["Mkt cap ₹Cr",5],["P/E",6],["FII / DII",20]],k=3,asc=false,q="";
 var h=document.getElementById("q4h"),b=document.getElementById("q4b");
-var CUT=0;function q4k(){var m=function(i){return med(D.map(function(r){return r[i]}))};document.getElementById("q4k").innerHTML=kpi(D.length?String(D.length):"102","Stocks matching","all seven conditions, Q4 FY26"+(CUT?". "+CUT+" left out by the FII/DII rule":""),"hero")+kpi(D.length?"+"+fmt(m(2))+"%":"+47%","Median sales growth","year on year, Mar 2026 quarter")+kpi(D.length?fmt(m(3))+"%":"18%","Median ROE","four quarters to Mar 2026")+kpi(D.length?fmt(m(6),1)+"x":"30.3x","Median P/E","estimate, late May 2026")}q4k();
+var CUT=0;function q4k(){var m=function(i){return med(D.map(function(r){return r[i]}))},sp=function(i){return spark(D.map(function(r){return r[i]}),true)};document.getElementById("q4k").innerHTML=kpi(D.length?String(D.length):"102","Stocks matching","all seven conditions, Q4 FY26"+(CUT?". "+CUT+" left out by the FII/DII rule":""),"hero",share(D.length,CUT))+kpi(D.length?"+"+fmt(m(2))+"%":"+47%","Median sales growth","year on year, Mar 2026 quarter","",sp(2))+kpi(D.length?fmt(m(3))+"%":"18%","Median ROE","four quarters to Mar 2026","",sp(3))+kpi(D.length?fmt(m(6),1)+"x":"30.3x","Median P/E","estimate, late May 2026","",sp(6))}q4k();
 function draw(){var r=D.filter(function(x){return(x[0]+" "+x[1]).toLowerCase().indexOf(q)>-1});r.sort(function(a,c){var i=k,x=a[i],y=c[i];return(typeof x==="string"?x.localeCompare(y):x-y)*(asc?1:-1)});
 h.innerHTML=H.map(function(c){return SH(c[0],c[1]===k?(asc?"asc":"desc"):"",'data-i="'+c[1]+'"')}).join("");
-b.innerHTML=r.map(function(x){return"<tr><td>"+esc(x[0])+'<span class="sym">'+x[1]+'</span></td><td class="pos">+'+x[2].toFixed(0)+'%</td><td><span class="rb">'+x[3].toFixed(0)+'%<i><b style="width:'+Math.min(100,x[3]*2)+'%"></b></i></span></td><td><span class="rb">'+x[4].toFixed(0)+'%<i><b style="width:'+Math.min(100,x[4])+'%"></b></i></span></td><td>'+x[5].toLocaleString("en-IN")+"</td><td>"+x[6].toFixed(1)+"</td><td>"+instCell(x[21])+"</td></tr>"}).join("")||'<tr><td colspan="7" style="text-align:center;color:var(--mute)">'+(D.length?"No company matches that search":"Loading the Q4 FY26 list")+'</td></tr>'}
+b.innerHTML=r.map(function(x){return"<tr><td>"+nameBtn("q4",x[1],x[0])+'<span class="sym">'+x[1]+'</span></td><td class="pos">+'+x[2].toFixed(0)+'%</td><td><span class="rb">'+x[3].toFixed(0)+'%<i><b style="width:'+Math.min(100,x[3]*2)+'%"></b></i></span></td><td><span class="rb">'+x[4].toFixed(0)+'%<i><b style="width:'+Math.min(100,x[4])+'%"></b></i></span></td><td>'+x[5].toLocaleString("en-IN")+"</td><td>"+x[6].toFixed(1)+"</td><td>"+instCell(x[21])+"</td></tr>"}).join("")||'<tr><td colspan="7" style="text-align:center;color:var(--mute)">'+(D.length?"No company matches that search":"Loading the Q4 FY26 list")+'</td></tr>'}
 h.onclick=function(e){var t=e.target.closest("th[data-i]");if(!t)return;var i=+t.getAttribute("data-i");if(k===i)asc=!asc;else{k=i;asc=true}draw()};
-window.__loadQ4=function(){if(D.length||loading)return;loading=true;vjs("q4.js?v=3",function(){instWait(function(){var K=instKeep((window.Q4||[]).map(function(x){var h=instOf(x[1],x[0]);x=x.slice();x[20]=h?instMax(h):-1;x[21]=h;return x}),function(x){return x[21]});D=K.rows;CUT=K.cut;q4k();draw();if(window.scatter)window.scatter("map2",D.map(function(r){return{name:r[0],x:r[2],y:r[4],roe:r[3],m:r[5]}}))})})};
+window.__loadQ4=function(){if(D.length||loading)return;loading=true;vjs("q4.js?v=3",function(){instWait(function(){var K=instKeep((window.Q4||[]).map(function(x){var h=instOf(x[1],x[0]);x=x.slice();x[20]=h?instMax(h):-1;x[21]=h;return x}),function(x){return x[21]});D=K.rows;CUT=K.cut;pool("q4","the Q4 FY26 list",D.map(function(r){return{name:r[0],sym:r[1],g:r[2],roe:r[3],roce:r[4],m:r[5],pe:r[6],fii:r[21]?r[21][0]:null,dii:r[21]?r[21][1]:null}}));q4k();draw();heat(document.getElementById("q4heat"),"q4",["g","roe","roce","pe"]);if(window.scatter)window.scatter("map2",D.map(function(r){return{p:"q4|"+r[1],name:r[0],x:r[2],y:r[4],roe:r[3],m:r[5]}}))})})};
 document.getElementById("q4s").oninput=function(){q=this.value.toLowerCase();draw()};draw()})();</script>
 <script>(function(){var t=document.getElementById("qtabs"),V={sep:document.getElementById("v-sep"),mar:document.getElementById("v-mar"),micro:document.getElementById("v-micro")};
 function set(v){if(!V[v])v="sep";if(v==="mar"&&window.__loadQ4)window.__loadQ4();if(v==="micro"&&window.__loadMicro)window.__loadMicro();for(var k in V)V[k].hidden=(k!==v);[].forEach.call(t.children,function(b){b.setAttribute("aria-selected",b.dataset.v===v)});try{localStorage.setItem("gems_q",v)}catch(e){}if(location.hash!=="#"+v)history.replaceState(null,"","#"+v);window.dispatchEvent(new Event("resize"))}
@@ -460,38 +598,40 @@ var h=location.hash.slice(1),sv=null;try{sv=localStorage.getItem("gems_q")}catch
 (function(){var CUT=0,D=[],loaded=false,H=[["Company",0],["Sales YoY",2],["ROE TTM",3],["ROCE TTM",4],["Mkt cap ₹Cr",5],["P/E",6],["FII / DII",20]],k=3,asc=false,q="";
 var h=document.getElementById("mh"),b=document.getElementById("mb");
 document.getElementById("mcrit").innerHTML='<b>All seven conditions met:</b>'+['Market cap ₹200–1,000 Cr','Sales growth YoY above 30%','P/E 5 to 150','ROE (TTM) above 20%','ROCE (TTM) above 20%','Result after 30 Sep 2026','FII or DII holding at least 1%'].map(function(c){return'<span class="c">'+c+'</span>'}).join('');
-function kpis(){var m=function(i){return med(D.map(function(r){return r[i]}))};document.getElementById("mk").innerHTML=kpi(D.length?String(D.length):"–","Microcaps matching","all seven conditions, Q2 FY27"+(CUT?". "+CUT+" left out by the FII/DII rule":""),"hero")+(D.length?kpi("+"+fmt(m(2))+"%","Median sales growth","year on year")+kpi(fmt(m(3))+"%","Median ROE","trailing twelve months")+kpi(fmt(m(6),1)+"x","Median P/E","5 to 150 allowed"):"")}
+function kpis(){var m=function(i){return med(D.map(function(r){return r[i]}))},sp=function(i){return spark(D.map(function(r){return r[i]}),true)};document.getElementById("mk").innerHTML=kpi(D.length?String(D.length):"–","Microcaps matching","all seven conditions, Q2 FY27"+(CUT?". "+CUT+" left out by the FII/DII rule":""),"hero",share(D.length,CUT))+(D.length?kpi("+"+fmt(m(2))+"%","Median sales growth","year on year","",sp(2))+kpi(fmt(m(3))+"%","Median ROE","trailing twelve months","",sp(3))+kpi(fmt(m(6),1)+"x","Median P/E","5 to 150 allowed","",sp(6)):"")}
 function draw(){var r=D.filter(function(x){return(x[0]+" "+x[1]).toLowerCase().indexOf(q)>-1});r.sort(function(a,c){var x=a[k],y=c[k];return(typeof x==="string"?x.localeCompare(y):x-y)*(asc?1:-1)});
 h.innerHTML=H.map(function(c){return SH(c[0],c[1]===k?(asc?"asc":"desc"):"",'data-i="'+c[1]+'"')}).join("");
-b.innerHTML=r.map(function(x){return"<tr><td>"+esc(x[0])+'<span class="sym">'+esc(x[1])+'</span>'+(x[7]?'<span class="tag mute" title="Reports every six months">SME, half-yearly</span>':'')+'</td><td class="pos">+'+x[2].toFixed(0)+'%</td><td><span class="rb">'+x[3].toFixed(0)+'%<i><b style="width:'+Math.min(100,x[3]*1.5)+'%"></b></i></span></td><td><span class="rb">'+x[4].toFixed(0)+'%<i><b style="width:'+Math.min(100,x[4])+'%"></b></i></span></td><td>'+x[5].toLocaleString("en-IN")+"</td><td>"+x[6].toFixed(1)+"</td><td>"+instCell(x[21])+"</td></tr>"}).join("")||'<tr><td colspan="7" style="text-align:center;color:var(--mute)">'+(D.length?"No company matches that search":"Loading the microcap list")+'</td></tr>'}
+b.innerHTML=r.map(function(x){return"<tr><td>"+nameBtn("ms",x[1]||x[0],x[0])+'<span class="sym">'+esc(x[1])+'</span>'+(x[7]?'<span class="tag mute" title="Reports every six months">SME, half-yearly</span>':'')+'</td><td class="pos">+'+x[2].toFixed(0)+'%</td><td><span class="rb">'+x[3].toFixed(0)+'%<i><b style="width:'+Math.min(100,x[3]*1.5)+'%"></b></i></span></td><td><span class="rb">'+x[4].toFixed(0)+'%<i><b style="width:'+Math.min(100,x[4])+'%"></b></i></span></td><td>'+x[5].toLocaleString("en-IN")+"</td><td>"+x[6].toFixed(1)+"</td><td>"+instCell(x[21])+"</td></tr>"}).join("")||'<tr><td colspan="7" style="text-align:center;color:var(--mute)">'+(D.length?"No company matches that search":"Loading the microcap list")+'</td></tr>'}
 h.onclick=function(e){var t=e.target.closest("th[data-i]");if(!t)return;var i=+t.getAttribute("data-i");if(k===i)asc=!asc;else{k=i;asc=true}draw()};
 document.getElementById("ms").oninput=function(){q=this.value.toLowerCase();draw()};
 function add(src,cb){vjs(src,cb)}
 window.__loadMicro=function(){if(loaded)return;loaded=true;
  add("data_micro.js?t="+Math.floor(Date.now()/6e4),function(){var go=function(){window.livePanel(window.MICRO,document.getElementById("mscan"),{title:"Live microcap alerts",what:"the seven microcap conditions",pending:"The cloud scanner checks 658 microcap, small-cap and SME stocks every hour on market days. Results appear here after its first run."})};if(window.livePanel)go();else addEventListener("gems:main",go)});
- add("micro.js?v=1",function(){instWait(function(){var K=instKeep((window.MICROSNAP||[]).map(function(x){var h=instOf(x[1],x[0]);x=x.slice();x[20]=h?instMax(h):-1;x[21]=h;return x}),function(x){return x[21]});D=K.rows;CUT=K.cut;kpis();draw();if(window.scatter)window.scatter("map3",D.map(function(r){return{name:r[0],x:r[2],y:r[4],roe:r[3],m:r[5]}}))})})};
+ add("micro.js?v=1",function(){instWait(function(){var K=instKeep((window.MICROSNAP||[]).map(function(x){var h=instOf(x[1],x[0]);x=x.slice();x[20]=h?instMax(h):-1;x[21]=h;return x}),function(x){return x[21]});D=K.rows;CUT=K.cut;pool("ms","the microcap snapshot",D.map(function(r){return{name:r[0],sym:r[1],g:r[2],roe:r[3],roce:r[4],m:r[5],pe:r[6],fii:r[21]?r[21][0]:null,dii:r[21]?r[21][1]:null}}));kpis();draw();if(window.scatter)window.scatter("map3",D.map(function(r){return{p:"ms|"+(r[1]||r[0]),name:r[0],x:r[2],y:r[4],roe:r[3],m:r[5]}}))})})};
 kpis();draw();if(!document.getElementById("v-micro").hidden)window.__loadMicro()})();</script>
 <script type="text/gems" id="app-main">
 const D0=window.SEP_RAW.split('\n').map(l=>{const a=l.split('|');const h=instOf(null,a[0]);return{name:a[0],cmp:num(a[1]),pe:num(a[2]),mcap:num(a[3]),np:num(a[4]),npVar:num(a[5]),sales:num(a[6]),salesVar:num(a[7]),roe:num(a[8]),roce:num(a[9]),h,inst:h?instMax(h):NaN}});
 const {rows:D,cut:CUT}=instKeep(D0,d=>d.h);
 const LOW=100;
+pool('sep','all matches',D.map(d=>({name:d.name,g:d.salesVar,roe:d.roe,roce:d.roce,pe:d.pe,m:d.mcap,fii:d.h?d.h[0]:null,dii:d.h?d.h[1]:null})));
+const sp=k=>spark(D.map(d=>d[k]),true);
 const down=D.filter(d=>d.npVar<0);
 const mG=med(D.map(d=>d.salesVar)),mR=med(D.map(d=>d.roe)),mP=med(D.map(d=>d.pe));
 
 $('kpis').innerHTML=
- kpi(D.length,'Stocks matching','all seven conditions','hero')+
- kpi(pct(mG),'Median sales growth','year on year')+
- kpi(fmt(mR)+'%','Median ROE','TTM profit ÷ net worth')+
- kpi(fmt(mP,1)+'x','Median P/E','range allowed 5 to 150')+
- kpi(down.length,'Profit falling YoY',`${Math.round(down.length/D.length*100)}% of matches, despite sales growth`,'warn');
+ kpi(D.length,'Stocks matching','all seven conditions'+(CUT?`. ${CUT} more left out by the FII/DII rule`:''),'hero',share(D.length,CUT))+
+ kpi(pct(mG),'Median sales growth','year on year','',sp('salesVar'))+
+ kpi(fmt(mR)+'%','Median ROE','TTM profit ÷ net worth','',sp('roe'))+
+ kpi(fmt(mP,1)+'x','Median P/E','range allowed 5 to 150','',sp('pe'))+
+ kpi(down.length,'Profit falling YoY',`${Math.round(down.length/D.length*100)}% of matches, despite sales growth`,'warn',share(down.length,D.length-down.length));
 
 $('crit').innerHTML='<b>All seven conditions met:</b>'+['Market cap ₹1,000–25,000 Cr','Sales growth YoY above 26%','P/E 5 to 150','ROE (TTM) above 10%','ROCE (TTM) above 10%','Result after 30 Sep 2026','FII or DII holding at least 1%'].map(c=>`<span class="c">${c}</span>`).join('');
 
-scatter('map1',D.filter(d=>!isNaN(d.salesVar)&&!isNaN(d.roce)).map(d=>({name:d.name,x:d.salesVar,y:d.roce,roe:d.roe,m:d.mcap,bad:d.npVar<0})));
+scatter('map1',D.filter(d=>!isNaN(d.salesVar)&&!isNaN(d.roce)).map(d=>({p:'sep|'+d.name,name:d.name,x:d.salesVar,y:d.roce,roe:d.roe,m:d.mcap,bad:d.npVar<0})));
 
 const rankCard=(eb,t,sub,rows,valf,barf,bad,extra)=>{
  const mx=Math.max(...rows.map(barf));
- return `<div class="card"><h2>${t}</h2><div class="sub">${sub}</div><ol class="rank ${bad?'bad':''}">${rows.map((r,i)=>`<li><span class="i">${String(i+1).padStart(2,'0')}</span><div class="n"><div title="${esc(r.name)}">${esc(r.name)}${extra?extra(r):''}</div><div class="bar"><i style="width:${Math.max(3,barf(r)/mx*100)}%"></i></div></div><span class="val ${bad?'neg':''}">${valf(r)}</span></li>`).join('')}</ol></div>`};
+ return `<div class="card"><h2>${t}</h2><div class="sub">${sub}</div><ol class="rank ${bad?'bad':''}">${rows.map((r,i)=>`<li><span class="i">${String(i+1).padStart(2,'0')}</span><div class="n"><div title="${esc(r.name)}">${nameBtn('sep',r.name,r.name)}${extra?extra(r):''}</div><div class="bar"><i style="width:${Math.max(3,barf(r)/mx*100)}%"></i></div></div><span class="val ${bad?'neg':''}">${valf(r)}</span></li>`).join('')}</ol></div>`};
 const topN=(a,f,n=10)=>[...a].sort(f).slice(0,n);
 $('ranks').innerHTML=
  rankCard('Top 10','Strongest on ROCE','By TTM ROCE. Lenders read high because interest is their cost of doing business.',topN(D,(a,b)=>b.roce-a.roce),r=>fmt(r.roce)+'%',r=>r.roce)+
@@ -511,7 +651,7 @@ function draw(){
  view=D.filter(d=>d.name.toLowerCase().includes(q)&&(f===''||(f==='profitdown'&&d.npVar<0)||(f==='roce50'&&d.roce>50)||(f==='mid'&&d.mcap>5000)||(f==='clean'&&d.npVar>0)));
  view.sort((a,b)=>sk==='name'?sd*a.name.localeCompare(b.name):sd*((isNaN(a[sk])?-1e9:a[sk])-(isNaN(b[sk])?-1e9:b[sk])));
  head();
- $('tb').innerHTML=view.map(d=>`<tr><td>${esc(d.name)}${d.sales<LOW?'<span class="tag warn">low base</span>':''}${d.npVar<0?'<span class="tag bad">profit down</span>':''}</td><td>${fmt(d.cmp,2)}</td><td>${fmt(d.mcap)}</td><td>${fmt(d.pe,1)}</td><td><span class="rb">${fmt(d.roe)}%<i><b style="width:${Math.min(100,d.roe*2)}%"></b></i></span></td><td><span class="rb">${fmt(d.roce)}%<i><b style="width:${Math.min(100,d.roce)}%"></b></i></span></td><td>${fmt(d.sales)}</td><td class="${cls(d.salesVar)}">${pct(d.salesVar)}</td><td>${fmt(d.np)}</td><td class="${cls(d.npVar)}">${pct(d.npVar)}</td><td>${instCell(d.h)}</td></tr>`).join('')||`<tr><td colspan="10" style="text-align:center;color:var(--mute)">No stock matches that search and filter</td></tr>`;
+ $('tb').innerHTML=view.map(d=>`<tr><td>${nameBtn('sep',d.name,d.name)}${d.sales<LOW?'<span class="tag warn">low base</span>':''}${d.npVar<0?'<span class="tag bad">profit down</span>':''}</td><td>${fmt(d.cmp,2)}</td><td>${fmt(d.mcap)}</td><td>${fmt(d.pe,1)}</td><td><span class="rb">${fmt(d.roe)}%<i><b style="width:${Math.min(100,d.roe*2)}%"></b></i></span></td><td><span class="rb">${fmt(d.roce)}%<i><b style="width:${Math.min(100,d.roce)}%"></b></i></span></td><td>${fmt(d.sales)}</td><td class="${cls(d.salesVar)}">${pct(d.salesVar)}</td><td>${fmt(d.np)}</td><td class="${cls(d.npVar)}">${pct(d.npVar)}</td><td>${instCell(d.h)}</td></tr>`).join('')||`<tr><td colspan="10" style="text-align:center;color:var(--mute)">No stock matches that search and filter</td></tr>`;
  $('cnt').textContent=`Showing ${view.length} of ${D.length} stocks`+(CUT?`. ${CUT} more left out: FIIs and DIIs each hold under ${INST.min}%, or no holding data`:'')+(INST.ok?'':'. FII/DII check starts after the next cloud scan');
 }
 function dl(){const rows=[cols.map(c=>c[1]).join(',')].concat(view.map(d=>cols.map(c=>c[0]==='name'?'"'+d.name+'"':(isNaN(d[c[0]])?'':d[c[0]])).join(',')));
@@ -520,11 +660,12 @@ draw();
 
 /* Live scan panel: data.js / data_micro.js are written by scanner.py in the cloud */
 function livePanel(S,el,o){
- if(!el)return;
+ if(!el)return;const PID=el.id;
  if(!S){el.innerHTML=`<div class="card"><h2>${o.title}</h2><div class="sub">${o.pending}</div></div>`;return}
  const m=S.rows.filter(r=>r.status==='match');
  const LC=[['name','Company'],['mcap','Mkt cap ₹Cr'],['pe','P/E'],['roe','ROE TTM'],['roce','ROCE TTM'],['sales_growth','Sales YoY'],['ret1y','1Y return','Share price change over the last 12 months'],['inst','FII / DII','Share of the company held by foreign (FII) and domestic (DII) institutions, latest filing'],['latest_q','Quarter']];
  m.forEach(r=>{r.inst=(r.fii==null&&r.dii==null)?null:Math.max(r.fii||0,r.dii||0)});
+ pool(PID,'the live list',m.map(r=>({name:tc(r.name),sym:r.sym,g:r.sales_growth,roe:r.roe,roce:r.roce,pe:r.pe,m:r.mcap,ret:r.ret1y,listed:r.listed,fii:r.fii,dii:r.dii})));
  const st=el._sort||(el._sort={k:'roe',asc:false});
  const order=()=>m.sort((a,b)=>{const x=a[st.k],y=b[st.k];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return(typeof x==='string'?x.localeCompare(y):x-y)*(st.asc?1:-1)});
  order();
@@ -532,14 +673,14 @@ function livePanel(S,el,o){
  const pend=S.done<S.total;
  if(o.chip)$('livechip').innerHTML=`Cloud scan updated <b>${esc(S.generated)}</b>`;
  const newSet=new Set(S.new||[]);
- el.innerHTML=`<div class="card"><div class="head"><div><h2>${o.title}</h2><div class="sub">${m.length} stocks pass ${o.what} on TTM figures. Scanned ${S.done} of ${S.total}${pend?' (scan running)':''}, updated ${esc(S.generated)}. New matches push to your phone through ntfy.</div></div>
+ el.innerHTML=(m.length>4?`<div class="card hm"></div><div class="grid2"><div class="card ow"></div><div class="card mv"></div></div>`:'')+`<div class="card tbl"><div class="head"><div><h2>${o.title}</h2><div class="sub">${m.length} stocks pass ${o.what} on TTM figures. Scanned ${S.done} of ${S.total}${pend?' (scan running)':''}, updated ${esc(S.generated)}. New matches push to your phone through ntfy.</div></div>
  <div class="right"><span class="chip"><b>${m.length}</b> matching</span><span class="chip"><b>${cnt('incomplete')}</b> incomplete</span><span class="chip"><b>${cnt('no data')+cnt('error')}</b> no data</span></div></div>
- <div class="wrap" style="max-height:420px"><table style="min-width:860px"><thead><tr></tr></thead><tbody>${m.map(r=>`<tr><td>${esc(r.name)}<span class="sym">${esc(r.sym)}</span>${newSet.has(r.sym)?'<span class="tag mute">new</span>':''}</td><td>${fmt(r.mcap)}</td><td>${fmt(r.pe,1)}</td><td><span class="rb">${fmt(r.roe)}%<i><b style="width:${Math.min(100,(r.roe||0)*2)}%"></b></i></span></td><td>${fmt(r.roce)}%</td><td class="${cls(r.sales_growth)}">${r.sales_growth!=null?pct(r.sales_growth):'<span class="tag warn">Screener</span>'}</td><td class="${cls(r.ret1y)}">${r.ret1y!=null?pct(r.ret1y)+(r.listed?`<small class="since">since ${esc(r.listed)} listing</small>`:''):'<span style="color:var(--mute)">–</span>'}</td><td>${r.inst==null?instCell(null):instCell([r.fii,r.dii])}</td><td>${esc(r.latest_q)}</td></tr>`).join('')||'<tr><td colspan="9" style="text-align:center;color:var(--mute)">No stock passes all seven conditions yet. New matches appear here and on your phone.</td></tr>'}</tbody></table></div>
+ <div class="wrap" style="max-height:420px"><table style="min-width:860px"><thead><tr></tr></thead><tbody>${m.map(r=>`<tr><td>${nameBtn(PID,r.sym,r.name)}<span class="sym">${esc(r.sym)}</span>${newSet.has(r.sym)?'<span class="tag mute">new</span>':''}</td><td>${fmt(r.mcap)}</td><td>${fmt(r.pe,1)}</td><td><span class="rb">${fmt(r.roe)}%<i><b style="width:${Math.min(100,(r.roe||0)*2)}%"></b></i></span></td><td>${fmt(r.roce)}%</td><td class="${cls(r.sales_growth)}">${r.sales_growth!=null?pct(r.sales_growth):'<span class="tag warn">Screener</span>'}</td><td class="${cls(r.ret1y)}">${r.ret1y!=null?pct(r.ret1y)+(r.listed?`<small class="since">since ${esc(r.listed)} listing</small>`:''):'<span style="color:var(--mute)">–</span>'}</td><td>${r.inst==null?instCell(null):instCell([r.fii,r.dii])}</td><td>${qtr(r.latest_q)}</td></tr>`).join('')||'<tr><td colspan="9" style="text-align:center;color:var(--mute)">No stock passes all seven conditions yet. New matches appear here and on your phone.</td></tr>'}</tbody></table></div>
  <div class="msort" role="group" aria-label="Sort the cards"></div><div class="mlist"></div><button type="button" class="more"></button></div>`;
+ if(m.length>4){heat(el.querySelector('.hm'),PID,['ret','g','roe']);owners(el.querySelector('.ow'),PID);moves(el.querySelector('.mv'),PID)}
  const ml=el.querySelector(".mlist"),mb=el.querySelector(".more");
  let shown=20;
- const tc=n=>n===n.toUpperCase()?n.toLowerCase().replace(/(^|[\s(.&-])([a-z])/g,(a,b,c)=>b+c.toUpperCase()):n;
- const card=(r,i)=>`<div class="mi"><span class="rk">${String(i+1).padStart(2,'0')}</span><div class="nm"><b>${esc(tc(r.name))}</b><small>${esc(r.sym)}${newSet.has(r.sym)?'<span class="tag mute">new</span>':''}</small></div><div class="roe"><b>${fmt(r.roe)}%</b><small>ROE</small></div><dl class="meta"><div><dt>ROCE</dt><dd>${fmt(r.roce)}%</dd></div><div><dt>Sales YoY</dt><dd class="${cls(r.sales_growth)}">${r.sales_growth!=null?pct(r.sales_growth):'n/a'}</dd></div><div><dt>${r.listed?'Return':'1Y return'}</dt><dd class="${cls(r.ret1y)}">${r.ret1y!=null?pct(r.ret1y)+(r.listed?`<small class="since">since ${esc(r.listed)} listing</small>`:''):'–'}</dd></div><div><dt>P/E</dt><dd>${fmt(r.pe,1)}</dd></div><div><dt>Mcap ₹Cr</dt><dd>${fmt(r.mcap)}</dd></div><div><dt>FII / DII</dt><dd>${r.inst==null?'–':instCell([r.fii,r.dii])}</dd></div></dl></div>`;
+ const card=(r,i)=>`<div class="mi"><span class="rk">${String(i+1).padStart(2,'0')}</span><div class="nm"><b>${nameBtn(PID,r.sym,tc(r.name))}</b><small>${esc(r.sym)}${newSet.has(r.sym)?'<span class="tag mute">new</span>':''}</small></div><div class="roe"><b>${fmt(r.roe)}%</b><small>ROE</small></div><dl class="meta"><div><dt>ROCE</dt><dd>${fmt(r.roce)}%</dd></div><div><dt>Sales YoY</dt><dd class="${cls(r.sales_growth)}">${r.sales_growth!=null?pct(r.sales_growth):'n/a'}</dd></div><div><dt>${r.listed?'Return':'1Y return'}</dt><dd class="${cls(r.ret1y)}">${r.ret1y!=null?pct(r.ret1y)+(r.listed?`<small class="since">since ${esc(r.listed)} listing</small>`:''):'–'}</dd></div><div><dt>P/E</dt><dd>${fmt(r.pe,1)}</dd></div><div><dt>Mcap ₹Cr</dt><dd>${fmt(r.mcap)}</dd></div><div><dt>FII / DII</dt><dd>${r.inst==null?'–':instCell([r.fii,r.dii])}</dd></div></dl></div>`;
  const paint=()=>{ml.innerHTML=m.slice(0,shown).map((r,i)=>card(r,i)).join('')||'<div style="color:var(--mute);padding:10px 0">No stock passes all seven conditions yet.</div>';const b=mb;b.hidden=shown>=m.length;b.textContent=`Show all ${m.length}`};
  mb.onclick=()=>{shown=m.length;paint()};paint();
  const tb=el.querySelector('tbody'),tr=el.querySelector('thead tr');
