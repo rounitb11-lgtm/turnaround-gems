@@ -71,12 +71,13 @@ def get(path, _hold=False, **params):
     url = BASE + path + ("?" + urllib.parse.urlencode(params) if params else "")
     for attempt in range(4):
         calls += 1
+        t0 = time.time()
         req = urllib.request.Request(url, headers={"Authorization": "Bearer " + TOKEN, "Accept": "application/json",
                                                    "User-Agent": "turnaround-gems-scanner"})
         try:
             with urllib.request.urlopen(req, timeout=30) as r:
                 remaining = r.headers.get("X-RateLimit-Remaining") or remaining
-                time.sleep(1.05)                      # stay under 60 a minute
+                time.sleep(max(0.0, 1.05 - (time.time() - t0)))   # stay under 60 a minute
                 return json.loads(r.read().decode())
         except urllib.error.HTTPError as e:
             if e.code == 404:

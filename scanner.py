@@ -367,7 +367,8 @@ def main():
             print("q3: TAPETIDE_TOKEN is not set"); return
         import q3
         q3.run(a.dir, ntfy, seal_file, RULES, MICRO_RULES, SLIM, notify=a.notify,
-               replay=("2026-09-30", "2026-11-11", "2026-11-13") if a.mode == "q3replay" else None)
+               replay=("2026-09-30", "2026-11-09", "2026-11-13") if a.mode == "q3replay" else None,
+               yahoo=lambda s: scan_one(s, 2))
         return
     if a.mode == "probe":
         ok = nse.price("RELIANCE", ("INFY", "TCS"))

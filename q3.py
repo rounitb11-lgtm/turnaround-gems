@@ -97,7 +97,7 @@ def rules_for(mcap, R, MR):
     return MR if mcap < R["mcap_min"] else R
 
 
-def check(sym, filed, target, R, MR, guess):
+def check(sym, filed, target, R, MR, guess, yahoo=None):
     """(status, row or reason). status: match, no match, incomplete, waiting (figures not out yet)."""
     c = tt.cache().setdefault(sym, {})
     stamp = f"{target}|{filed}"
@@ -115,9 +115,7 @@ def check(sym, filed, target, R, MR, guess):
         for k in ("bsf", "pl", "missing", "qw", "qn", "qt"):
             c.pop(k, None)
     g = growth_of(c["q"], target)
-    if g is None:
-        return "incomplete", "growth"
-    if g <= rules_for(guess, R, MR)["sales_growth_min"] and g <= R["sales_growth_min"]:
+    if g is not None and g <= rules_for(guess, R, MR)["sales_growth_min"] and g <= R["sales_growth_min"]:
         return "no match", "growth"
     if c.get("bsf") != stamp:
         r = tt.get(tt_path(sym) + "/financials", section="balance_sheet", periods=1)
@@ -126,7 +124,7 @@ def check(sym, filed, target, R, MR, guess):
             c["bs"] = b
         if b:
             c["bsf"] = stamp
-    return judge(tt.scan(sym, target), target, R, MR)
+    return settle(sym, target, R, MR, stamp, yahoo)
 
 
 def tt_path(sym):
@@ -134,28 +132,80 @@ def tt_path(sym):
     return "/stocks/" + urllib.parse.quote(tt.tt_symbol(sym))
 
 
+def own_share(r, c):
+    """Net profit as filed can include the part owned by outside shareholders of subsidiaries. Where
+    TTM EPS x shares comes out clearly lower, use that for P/E and ROE (never to raise a figure)."""
+    t, np_ = c.get("q"), r.get("ttm_np")
+    eps = tt._row(t, "EPS in Rs", "EPS") if t else None
+    if eps and np_ and np_ > 0 and r.get("mcap") and r.get("price"):
+        e = tt._ttm([tt._end(p) for p in t["periods"]], eps)
+        own = e * r["mcap"] / r["price"] if e is not None else None
+        if own is not None and own < 0.9 * np_:
+            r["ttm_np"] = own
+            r["pe"] = r["mcap"] / own if own > 0 else None
+            r["roe"] = own / r["equity"] * 100 if (r.get("equity") or 0) > 0 else None
+    return r
+
+
+def second_source(sym, r, stamp, target, yahoo):
+    """Yahoo's figures for a stock whose history on Tapetide is too short (recent listings). Asked every
+    6 hours until it has the quarter. Sales growth stays Tapetide's when Yahoo has none."""
+    c = tt.cache()[sym]
+    y = c.get("yq") if c.get("yqf") == stamp else None
+    if y is None and not (c.get("yqt") == stamp and tt._fresh(c, "yq", 6)):
+        c["yqt"], c["yq_at"] = stamp, time.time()
+        try:
+            y = yahoo(sym)
+        except Exception:
+            y = None
+        if y and y.get("latest_q") == str(target) and y.get("roe") is not None:
+            c["yqf"], c["yq"] = stamp, {k: y.get(k) for k in ("ttm_np", "equity", "roe", "roce", "sales_growth", "latest_q")}
+            y = c["yq"]
+        else:
+            y = None
+    if not y:
+        return None
+    out = {**r, **{k: v for k, v in y.items() if v is not None}, "src": "yahoo"}
+    if r.get("sales_growth") is not None:
+        out["sales_growth"] = r["sales_growth"]
+    out["pe"] = out["mcap"] / out["ttm_np"] if out.get("mcap") and (out.get("ttm_np") or 0) > 0 else None
+    return out
+
+
+def settle(sym, target, R, MR, stamp, yahoo):
+    """Judge on Tapetide's figures; if something cannot be worked out, try the second source."""
+    c = tt.cache()[sym]
+    r = own_share(tt.scan(sym, target), c)
+    v, x = judge(r, target, R, MR)
+    if v == "incomplete" and x != "mcap" and yahoo and r.get("mcap"):
+        y = second_source(sym, r, stamp, target, yahoo)
+        if y:
+            v, x = judge(y, target, R, MR)
+    return v, x
+
+
 def judge(r, target, R, MR):
+    """A rule that is clearly missed decides it; only then does a missing figure make it incomplete."""
     m = r.get("mcap")
     if not m:
         return "incomplete", "mcap"
     U = rules_for(m, R, MR)
     if not U["mcap_min"] <= m < U["mcap_max"]:
         return "no match", "mcap"
-    if r.get("sales_growth") is None:
-        return "incomplete", "growth"
-    if r["sales_growth"] <= U["sales_growth_min"]:
-        return "no match", "growth"
-    if (r.get("ttm_np") or 1) <= 0:
-        return "no match", "pe"
-    for k, lo in (("roe", "roe_min"), ("roce", "roce_min")):
-        if r.get(k) is None:
-            return ("no match" if (r.get("equity") or 1) <= 0 else "incomplete"), k
-        if r[k] <= U[lo]:
-            return "no match", k
+    missing = []
+    for key, field, lo in (("growth", "sales_growth", "sales_growth_min"), ("roe", "roe", "roe_min"), ("roce", "roce", "roce_min")):
+        if r.get(field) is None:
+            missing.append(key)
+        elif r[field] <= U[lo]:
+            return "no match", key
+    if (r.get("ttm_np") is not None and r["ttm_np"] <= 0) or (r.get("equity") is not None and r["equity"] <= 0):
+        return "no match", "roe"
     if r.get("pe") is None:
-        return "incomplete", "pe"
-    if not U["pe_min"] < r["pe"] < U["pe_max"]:
+        missing.append("pe")
+    elif not U["pe_min"] < r["pe"] < U["pe_max"]:
         return "no match", "pe"
+    if missing:
+        return "incomplete", missing[0]
     r["band"] = "micro" if U is MR else "main"
     return "match", r
 
@@ -187,7 +237,7 @@ def upcoming(uni, q2):
     return sorted(rows, key=lambda x: (x[0], -x[4], -x[3]))
 
 
-def run(here, ntfy, seal_file, R, MR, slim, notify=True, replay=None):
+def run(here, ntfy, seal_file, R, MR, slim, notify=True, replay=None, yahoo=None):
     """replay=(target, since, until): dry run on an earlier quarter. No alerts, no page data."""
     target = date.fromisoformat(replay[0] if replay else TARGET)
     R = {**R, "result_after": str(target)}
@@ -224,10 +274,10 @@ def run(here, ntfy, seal_file, R, MR, slim, notify=True, replay=None):
             if over and tt.cache().get(s, {}).get("qf") != f"{target}|{st['filed'][s]}":
                 left += 1
                 continue
-            v, x = check(s, st["filed"][s], target, R, MR, uni[s][0])
+            v, x = check(s, st["filed"][s], target, R, MR, uni[s][0], yahoo)
             if v == "match" and s not in st["alerted"] and not replay:    # confirm on a fresh price
                 tt.cache()[s].pop("quote_at", None)
-                v, x = judge(tt.scan(s, target), target, R, MR)
+                v, x = settle(s, target, R, MR, f"{target}|{st['filed'][s]}", yahoo)
             if v == "match":
                 h = tt.holding(s)
                 if h is None:
@@ -312,7 +362,8 @@ def run(here, ntfy, seal_file, R, MR, slim, notify=True, replay=None):
         f.write("window.Q3=" + json.dumps({
             "generated": now_ist().strftime("%d %b %Y, %H:%M"), "total": sum(200 <= u[0] < 25000 for u in uni.values()),
             "reported": len(in_range), "waiting": count("waiting") + left, "incomplete": count("incomplete") + count("error"),
-            "why": why, "days": sorted(days.items()), "next": cal[:900], "main": part("main"), "micro": part("micro")},
+            "why": why, "look": sorted([s, uni[s][2], round(uni[s][0]), LABEL.get(x, x)] for s, (v, x) in res.items() if v == "incomplete"),
+            "days": sorted(days.items()), "next": cal[:900], "main": part("main"), "micro": part("micro")},
             separators=(",", ":"), default=str) + ";\n")
     seal_file(out)
     tt.save_cache()
