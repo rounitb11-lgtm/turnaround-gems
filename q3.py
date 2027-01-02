@@ -135,7 +135,7 @@ def tt_path(sym):
 def own_share(r, c):
     """Net profit as filed includes the part that belongs to outside shareholders of subsidiaries;
     TTM EPS x shares is the part that belongs to this company's own. Returns (row, higher):
-    a clearly lower own profit is used for P/E and ROE at once; a clearly higher one comes back as a
+    a clearly lower own profit is used for P/E and ROE at once; any higher one comes back as a
     second row, to be confirmed elsewhere first (an old EPS from before a bonus or split looks the same)."""
     t, np_ = c.get("q"), r.get("ttm_np")
     eps = tt._row(t, "EPS in Rs", "EPS") if t else None
@@ -148,7 +148,7 @@ def own_share(r, c):
     alt = {**r, "ttm_np": own, "pe": r["mcap"] / own if own > 0 else None, "roe": own / r["equity"] * 100}
     if np_ > 0 and own < 0.9 * np_:
         return alt, None
-    return r, alt if own > max(0, np_ + 0.1 * abs(np_)) else None
+    return r, alt if own > max(0, np_) else None
 
 
 def second_source(sym, r, stamp, target, yahoo):
