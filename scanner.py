@@ -41,6 +41,7 @@ UNIVERSES = {
     "micro": {"rules": MICRO_RULES, "cand": "micro_candidates.txt", "state": "state_micro.json", "out": "data_micro.js", "var": "MICRO", "label": "GEMS Microcaps"},
 }
 U = UNIVERSES["main"]
+LIST_QUARTER = "2026-09-30"   # the two lists hold this quarter; December 2026 results go to the Q3 section (q3.py)
 CR = 1e7
 
 
@@ -338,7 +339,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", help="comma separated symbols")
     ap.add_argument("--notify", action="store_true", help="send alerts for new matches and new results")
-    ap.add_argument("--mode", choices=("full", "fast", "probe", "test", "q4micro"), default="full",
+    ap.add_argument("--mode", choices=("full", "fast", "probe", "test", "q4micro", "q3", "q3replay"), default="full",
                     help="full = every symbol; fast = only stocks that have not yet reported the current quarter")
     ap.add_argument("--delay", type=float, default=0.5)
     ap.add_argument("--dir", default=HERE, help="folder holding the stock list, state and output files")
@@ -361,6 +362,13 @@ def main():
         import q4micro
         q4micro.run(a.dir, ntfy, seal_file)
         return
+    if a.mode in ("q3", "q3replay"):   # Q3 FY27: every listed company, checked as it reports
+        if not tt.enabled():
+            print("q3: TAPETIDE_TOKEN is not set"); return
+        import q3
+        q3.run(a.dir, ntfy, seal_file, RULES, MICRO_RULES, SLIM, notify=a.notify,
+               replay=("2026-09-30", "2026-11-11", "2026-11-13") if a.mode == "q3replay" else None)
+        return
     if a.mode == "probe":
         ok = nse.price("RELIANCE", ("INFY", "TCS"))
         print("NSE price backup:", f"reachable, prices dated {ok[1]}" if ok else "NOT reachable from here", flush=True)
@@ -382,7 +390,7 @@ def main():
     base = state.setdefault("base", {})     # last good Yahoo figures per stock, for the NSE price backup
     use_tt = tt.enabled()
     today = datetime.strptime(a.today, "%Y-%m-%d").date() if a.today else datetime.utcnow().date()
-    target = quarter_target(today)
+    target = min(quarter_target(today), datetime.strptime(LIST_QUARTER, "%Y-%m-%d").date())
 
     syms = a.only.split(",") if a.only else all_syms
     if a.mode == "fast" and not a.only:
@@ -434,7 +442,7 @@ def main():
     # If Yahoo fails for many stocks in a row it is probably down: stop retrying each stock (the waits
     # alone would outlast the job) and only test it again every 25th stock, until it answers.
     y_fails, nse_used = 0, 0
-    rows, tt_used, tt_budget = [], 0, 0
+    rows, tt_used, tt_budget, frozen = [], 0, 0, 0
     for i, s in enumerate(syms, 1):
         r = None
         if use_tt and (state["src"].get(s) == "tt" or state["status"].get(s) == "no data"):
@@ -482,6 +490,9 @@ def main():
             state["src"][s] = "tt"; tt_used += 1
         elif r.get("status") not in ("no data", "error"):
             state["src"].pop(s, None)
+        if (r.get("latest_q") or "") > LIST_QUARTER:   # has reported a later quarter: keep its September entry
+            r = state["rows"].get(s) or {"sym": s, "status": state["status"].get(s, "no match"), "latest_q": state["seen"].get(s)}
+            frozen += 1
         rows.append(r)
         if i % 20 == 0 or i == len(syms):
             print(f"{i}/{len(syms)}  matches so far: {sum(r.get('status') == 'match' for r in rows)}", flush=True)
@@ -531,6 +542,7 @@ def main():
     if use_tt or tt_used:
         tt.save_cache()
         print(f"tapetide: {tt_used} stocks from Tapetide, {tt.calls} calls this run, {tt_budget} waiting for the next run", flush=True)
+    print(f"kept at the September quarter: {frozen} stocks that have since reported", flush=True)
     revived = [r["sym"] for r in rows if state["status"].get(r["sym"]) == "no data" and r.get("status") not in ("no data", "error")]
     if revived:
         print("back in the scan (Yahoo now has data):", len(revived), "stocks", flush=True)
