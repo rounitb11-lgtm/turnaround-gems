@@ -133,18 +133,22 @@ def tt_path(sym):
 
 
 def own_share(r, c):
-    """Net profit as filed can include the part owned by outside shareholders of subsidiaries. Where
-    TTM EPS x shares comes out clearly lower, use that for P/E and ROE (never to raise a figure)."""
+    """Net profit as filed includes the part that belongs to outside shareholders of subsidiaries;
+    TTM EPS x shares is the part that belongs to this company's own. Returns (row, higher):
+    a clearly lower own profit is used for P/E and ROE at once; a clearly higher one comes back as a
+    second row, to be confirmed elsewhere first (an old EPS from before a bonus or split looks the same)."""
     t, np_ = c.get("q"), r.get("ttm_np")
     eps = tt._row(t, "EPS in Rs", "EPS") if t else None
-    if eps and np_ and np_ > 0 and r.get("mcap") and r.get("price"):
-        e = tt._ttm([tt._end(p) for p in t["periods"]], eps)
-        own = e * r["mcap"] / r["price"] if e is not None else None
-        if own is not None and own < 0.9 * np_:
-            r["ttm_np"] = own
-            r["pe"] = r["mcap"] / own if own > 0 else None
-            r["roe"] = own / r["equity"] * 100 if (r.get("equity") or 0) > 0 else None
-    return r
+    if not (eps and np_ is not None and r.get("mcap") and r.get("price") and (r.get("equity") or 0) > 0):
+        return r, None
+    e = tt._ttm([tt._end(p) for p in t["periods"]], eps)
+    if e is None:
+        return r, None
+    own = e * r["mcap"] / r["price"]
+    alt = {**r, "ttm_np": own, "pe": r["mcap"] / own if own > 0 else None, "roe": own / r["equity"] * 100}
+    if np_ > 0 and own < 0.9 * np_:
+        return alt, None
+    return r, alt if own > max(0, np_ + 0.1 * abs(np_)) else None
 
 
 def second_source(sym, r, stamp, target, yahoo):
@@ -175,8 +179,10 @@ def second_source(sym, r, stamp, target, yahoo):
 def settle(sym, target, R, MR, stamp, yahoo):
     """Judge on Tapetide's figures; if something cannot be worked out, try the second source."""
     c = tt.cache()[sym]
-    r = own_share(tt.scan(sym, target), c)
+    r, higher = own_share(tt.scan(sym, target), c)
     v, x = judge(r, target, R, MR)
+    if v == "no match" and higher and judge(higher, target, R, MR)[0] != "no match":
+        v, x = "incomplete", x          # would pass on its own shareholders' profit: needs confirming
     if v == "incomplete" and x != "mcap" and yahoo and r.get("mcap"):
         y = second_source(sym, r, stamp, target, yahoo)
         if y:
