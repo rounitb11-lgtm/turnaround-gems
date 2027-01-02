@@ -311,7 +311,7 @@ def scan(sym, target):
     eq = debt = None
     if bs:
         ec, rs = _row(bs, "Equity Capital", "Share Capital"), _row(bs, "Reserves", "Other Equity")
-        bw = _row(bs, "Borrowings", "Total Borrowings")
+        bw = _row(bs, "Borrowings", "Borrowing", "Total Borrowings")   # lenders: "Borrowing"
         if ec is not None and rs is not None:
             eq = (_n(ec[-1]) or 0) + (_n(rs[-1]) or 0)
         debt = (_n(bw[-1]) or 0) if bw is not None else 0
